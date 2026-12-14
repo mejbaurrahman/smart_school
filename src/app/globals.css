@@ -23,6 +23,12 @@
   --color-success-soft: #DCFCE7;
   --color-warn-soft: #FEF3C7;
   --color-warn-ink: #78350F;
+  --color-danger-soft: #FEE2E2;
+  --color-teacher: #0F766E;      /* teacher app accent */
+  --color-teacher-soft: #CCFBF1;
+  --color-kiosk: #0B1126;        /* gate kiosk background */
+  --color-kiosk-panel: #151D3B;
+  --color-kiosk-muted: #A5B0D6;
 
   --font-sans: var(--font-hind-siliguri), sans-serif;
   --font-display: var(--font-anek-bangla), sans-serif;

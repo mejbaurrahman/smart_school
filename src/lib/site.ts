@@ -9,7 +9,7 @@ export const NAV_LINKS = [
   { href: "/complaint", label: "অভিযোগ" },
 ] as const;
 
-/** Portal entry points. These screens are not built yet. */
+/** Portal entry points. */
 export const PORTAL_LINKS = {
   admin: "/admin",
   teacher: "/teacher",
