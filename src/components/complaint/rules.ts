@@ -74,3 +74,13 @@ export function canViewComplaint(
   }
   return COMPLAINT_ACCESS[complaint.target].includes(role);
 }
+
+/** Complaint status, as stored, with its label and badge colour. */
+export const COMPLAINT_STATUS = {
+  new: { label: "নতুন", tone: "danger" },
+  investigating: { label: "তদন্তাধীন", tone: "warn" },
+  hearing: { label: "শুনানি নির্ধারিত", tone: "brand" },
+  guardian_informed: { label: "অভিভাবককে জানানো হয়েছে", tone: "brand" },
+  resolved: { label: "নিষ্পন্ন", tone: "success" },
+} as const;
+export type ComplaintStatus = keyof typeof COMPLAINT_STATUS;

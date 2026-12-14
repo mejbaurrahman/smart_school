@@ -52,3 +52,15 @@ export async function unpaidInvoices(studentId: string, ex: Executor = db) {
     .where(and(eq(inv.studentId, studentId), sql`${dueExpr} > 0`))
     .orderBy(asc(sql`coalesce(${inv.dueDate}, ${inv.createdAt}::date)`), asc(inv.createdAt));
 }
+
+/** Guardian-reported mobile payments waiting for the office to check. */
+export async function pendingPaymentRequests() {
+  const r = schema.paymentRequests;
+  const s = schema.students;
+  return db
+    .select({ id: r.id, amount: r.amount, method: r.method, trxId: r.trxId, payerPhone: r.payerPhone, createdAt: r.createdAt, name: s.name, code: s.studentCode, classLevel: s.classLevel, section: s.section })
+    .from(r)
+    .innerJoin(s, eq(s.id, r.studentId))
+    .where(eq(r.status, "pending"))
+    .orderBy(asc(r.createdAt));
+}

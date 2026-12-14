@@ -5,14 +5,17 @@ import { toBn } from "@/lib/bn";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { todayISO } from "@/lib/dates";
-import { logAction, requireStaff } from "./guard";
+import { requireRole } from "@/lib/auth/session";
+import { mayTeach } from "@/lib/data/teacher";
+import { logAction } from "./guard";
 
 export type RollCallState = { error?: string; ok?: string };
 const STATUSES = new Set(["present", "absent", "late", "leave"]);
 
 /** Save a class roll call: one row per student for the day (updates replace earlier marks). */
 export async function saveRollCall(classLevel: number, section: string, day: string, _prev: RollCallState, form: FormData): Promise<RollCallState> {
-  const user = await requireStaff();
+  const user = await requireRole(["school_admin", "staff", "teacher"]);
+  if (!(await mayTeach(user, { classLevel, section }))) return { error: "এই শ্রেণিতে আপনার ক্লাস নেই।" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > todayISO()) return { error: "ভবিষ্যতের তারিখে হাজিরা নেওয়া যাবে না।" };
 
   const students = await db
@@ -40,6 +43,8 @@ export async function saveRollCall(classLevel: number, section: string, day: str
 
   await logAction(user.id, "update", "attendance", null, { classLevel, section, day, marked: marks.length });
   revalidatePath("/admin/attendance");
+  revalidatePath("/teacher/attendance");
+  revalidatePath("/app", "layout");
   const absent = marks.filter((m) => m.status === "absent").length;
   return { ok: `${toBn(marks.length)} জনের হাজিরা সংরক্ষিত হয়েছে${absent ? ` · অনুপস্থিত ${toBn(absent)} জন` : ""}।` };
 }

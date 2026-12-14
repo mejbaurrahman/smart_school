@@ -12,7 +12,7 @@ function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
 }
 
-export function AdminSidebar({ userName, isSuper }: { userName: string; isSuper: boolean }) {
+export function AdminSidebar({ userName, isSuper, complaintsOnly = false }: { userName: string; isSuper: boolean; complaintsOnly?: boolean }) {
   const SCHOOL = useSchool();
   const pathname = usePathname();
   return (
@@ -29,7 +29,7 @@ export function AdminSidebar({ userName, isSuper }: { userName: string; isSuper:
           <span className="block text-xs">ম্যানেজমেন্ট সিস্টেম</span>
         </span>
       </Link>
-      {ADMIN_MENU.map((m) => {
+      {ADMIN_MENU.filter((m) => !complaintsOnly || m.href === "/admin/complaints").map((m) => {
         const active = m.href ? isActive(pathname, m.href) : false;
         const cls = cn(
           "flex items-center gap-3 rounded-[10px] px-3 py-[11px] text-[15px] font-medium",
@@ -49,6 +49,11 @@ export function AdminSidebar({ userName, isSuper }: { userName: string; isSuper:
       })}
       <div className="mt-auto flex flex-col gap-2 border-t border-dark-line px-2 pt-4 text-sm">
         <span className="text-white">{userName}</span>
+        {!isSuper && (
+          <Link href="/account" className="text-on-dark underline hover:text-white">
+            পাসওয়ার্ড বদলান
+          </Link>
+        )}
         {isSuper && (
           <Link href="/super" className="text-on-dark underline hover:text-white">
             সুপার অ্যাডমিন প্যানেল

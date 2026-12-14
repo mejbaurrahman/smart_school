@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BillForm } from "@/components/admin/fees/BillForm";
 import { CounterPayment } from "@/components/admin/fees/CounterPayment";
+import { OnlineReview } from "@/components/admin/fees/OnlineReview";
 import { AdminPageHeader, Panel, PanelTitle, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
 import { CLASS_LABELS } from "@/components/home/data";
 import { ButtonLink } from "@/components/ui/Button";
 import { requireRole } from "@/lib/auth/session";
 import { formatTaka, toBn } from "@/lib/bn";
 import { bnDate, BN_MONTHS, todayISO } from "@/lib/dates";
-import { feeOverview } from "@/lib/data/fees";
+import { feeOverview, pendingPaymentRequests } from "@/lib/data/fees";
+import { formatPhone } from "@/lib/phone";
 import { METHOD_COLORS } from "@/lib/fees-shared";
 
 export const metadata: Metadata = { title: "ফি ও হিসাব" };
@@ -17,7 +19,7 @@ const classRange = (a: number, b: number) => (a === b ? CLASS_LABELS[a - 1] : `$
 
 export default async function FeesPage() {
   await requireRole(["school_admin", "staff"], "/admin/fees");
-  const { collected, due, methods, rates, dues } = await feeOverview();
+  const [{ collected, due, methods, rates, dues }, online] = await Promise.all([feeOverview(), pendingPaymentRequests()]);
   const [y, m] = todayISO().split("-");
   const methodTotal = methods.reduce((a, x) => a + x.sum, 0);
   const pct = (n: number) => (methodTotal ? Math.round((n / methodTotal) * 100) : 0);
@@ -107,6 +109,49 @@ export default async function FeesPage() {
         </Panel>
         <CounterPayment />
       </div>
+
+      <Panel id="online" className="flex scroll-mt-24 flex-col gap-3.5">
+        <PanelTitle>অনলাইন পেমেন্ট যাচাই ({toBn(online.length)})</PanelTitle>
+        <p className="text-sm text-muted">অভিভাবক বিকাশ/নগদ/রকেটে টাকা পাঠিয়ে ট্রানজেকশন আইডি জমা দিয়েছেন। মার্চেন্ট স্টেটমেন্টের সাথে মিলিয়ে গ্রহণ করুন — গ্রহণ করলে রসিদ তৈরি হবে।</p>
+        <Table minWidth={760}>
+          <thead>
+            <tr>
+              <Th className="w-[24%]">শিক্ষার্থী</Th>
+              <Th className="w-[12%] text-right">পরিমাণ</Th>
+              <Th className="w-[22%]">মাধ্যম ও TrxID</Th>
+              <Th className="w-[16%]">প্রেরকের নম্বর</Th>
+              <Th className="w-[26%]">সিদ্ধান্ত</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {online.map((p) => (
+              <tr key={p.id}>
+                <th scope="row" className="font-semibold">
+                  <Link href={`/admin/students/${encodeURIComponent(p.code)}`}>{p.name}</Link>
+                  <div className="text-xs font-normal text-muted">
+                    {CLASS_LABELS[p.classLevel - 1]} ({p.section}) · {bnDate(p.createdAt.toISOString().slice(0, 10))}
+                  </div>
+                </th>
+                <td className="text-right! font-semibold">{formatTaka(p.amount)}</td>
+                <td>
+                  {p.method} · <span className="font-mono">{p.trxId}</span>
+                </td>
+                <td>{p.payerPhone ? formatPhone(p.payerPhone) : "—"}</td>
+                <td>
+                  <OnlineReview id={p.id} />
+                </td>
+              </tr>
+            ))}
+            {online.length === 0 && (
+              <tr>
+                <td colSpan={5} className="text-muted">
+                  যাচাইয়ের অপেক্ষায় কোনো পেমেন্ট নেই।
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </Table>
+      </Panel>
 
       <Panel className="flex flex-col gap-3.5">
         <PanelTitle>ফি কাঠামো</PanelTitle>

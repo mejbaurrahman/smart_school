@@ -12,6 +12,9 @@ import { PORTAL_LINKS } from "@/lib/site";
 import Link from "next/link";
 import { latestNotices } from "@/lib/data/public";
 import { getContent } from "@/lib/content";
+import { publishedExams } from "@/lib/data/results";
+import { subjectNames } from "@/lib/data/public";
+import { toBn } from "@/lib/bn";
 
 type Notice = Awaited<ReturnType<typeof latestNotices>>[number];
 
@@ -113,7 +116,7 @@ function Features() {
   );
 }
 
-function ResultAndNotices({ notices }: { notices: Notice[] }) {
+function ResultAndNotices({ notices, exams }: { notices: Notice[]; exams: { id: string; label: string }[] }) {
   return (
     <Container className="flex flex-wrap gap-6 pb-[72px]">
       <section
@@ -122,7 +125,7 @@ function ResultAndNotices({ notices }: { notices: Notice[] }) {
       >
         <h2 className="text-[32px]">অনলাইনে ফলাফল দেখুন</h2>
         <p className="m-0 leading-relaxed text-on-brand">শ্রেণি, পরীক্ষা ও রোল দিয়ে মার্কশিট দেখুন ও ডাউনলোড করুন।</p>
-        <ResultLookup />
+        <ResultLookup exams={exams} />
       </section>
       <section
         id="notice"
@@ -178,7 +181,8 @@ function AppBand() {
 }
 
 export default async function HomePage() {
-  const [notices, t] = await Promise.all([latestNotices(), getContent()]);
+  const [notices, t, published, subjects] = await Promise.all([latestNotices(), getContent(), publishedExams(), subjectNames()]);
+  const exams = published.map((e) => ({ id: e.id, label: `${e.name} ${toBn(e.year)}` }));
   return (
     <>
       <SiteHeader variant="home" />
@@ -187,9 +191,9 @@ export default async function HomePage() {
         <NoticeTicker notices={notices} />
         <Features />
         <Container id="classes" className="scroll-mt-6 py-16">
-          <ClassPicker />
+          <ClassPicker subjects={subjects} />
         </Container>
-        <ResultAndNotices notices={notices} />
+        <ResultAndNotices notices={notices} exams={exams} />
         <AppBand />
       </main>
       <SiteFooter variant="full" />

@@ -10,7 +10,7 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next ?? ""} />
-      <TextField label="ইমেইল" name="email" type="email" autoComplete="username" required />
+      <TextField label="মোবাইল নম্বর" name="phone" type="tel" inputMode="tel" autoComplete="username" placeholder="০১XXXXXXXXX" required />
       <TextField label="পাসওয়ার্ড" name="password" type="password" autoComplete="current-password" required />
       {state.error && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-[#991B1B]">

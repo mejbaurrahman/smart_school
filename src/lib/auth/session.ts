@@ -66,6 +66,8 @@ export async function requireSuperAdmin(): Promise<SessionUser> {
 /** Where each role lands after signing in. */
 export function homeFor(role: Role): string {
   switch (role) {
+    case "president":
+      return "/admin/complaints";
     case "super_admin":
       return "/super";
     case "school_admin":

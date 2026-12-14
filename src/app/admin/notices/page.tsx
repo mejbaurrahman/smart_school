@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { NoticeComposer, type RecentNotice } from "@/components/admin/notices/NoticeComposer";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { requireRole } from "@/lib/auth/session";
+import { bnTime } from "@/lib/academic";
 import { bnDate, nowTime } from "@/lib/dates";
-import { toBn } from "@/lib/bn";
 import { noticeAudiences, recentNotices } from "@/lib/data/notices";
 
 export const metadata: Metadata = { title: "নোটিশ" };
@@ -23,7 +23,7 @@ export default async function NoticesPage() {
     sub: [
       label.get(n.audience) ?? n.audience,
       n.channels.map((c) => CHANNEL_LABEL[c] ?? c).join(" + "),
-      `${bnDate(n.publishedAt, false)}${n.publishedAt > now ? `, ${toBn(nowTime(n.publishedAt))}` : ""}`,
+      `${bnDate(n.publishedAt, false)}${n.publishedAt > now ? `, ${bnTime(nowTime(n.publishedAt))}` : ""}`,
     ].join(" · "),
   }));
 

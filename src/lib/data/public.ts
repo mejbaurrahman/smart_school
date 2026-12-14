@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toBn } from "@/lib/bn";
 
@@ -24,4 +24,26 @@ export async function committee() {
     .select()
     .from(schema.committeeMembers)
     .orderBy(asc(schema.committeeMembers.sortOrder));
+}
+
+/** Teachers shown on the website (active, teachers only). */
+export async function teacherDirectory() {
+  return db
+    .select({
+      id: schema.staff.id,
+      name: schema.staff.name,
+      designation: schema.staff.designation,
+      subject: schema.staff.subject,
+      department: schema.staff.department,
+      qualification: schema.staff.qualification,
+    })
+    .from(schema.staff)
+    .where(and(eq(schema.staff.active, true), eq(schema.staff.kind, "teacher")))
+    .orderBy(asc(schema.staff.sortOrder), asc(schema.staff.name));
+}
+
+/** Subjects per class (index 0 = class 1) for the website's class picker. */
+export async function subjectNames(): Promise<string[][]> {
+  const rows = await db.select().from(schema.subjects).orderBy(asc(schema.subjects.sortOrder), asc(schema.subjects.name));
+  return Array.from({ length: 10 }, (_, i) => rows.filter((s) => i + 1 >= s.classFrom && i + 1 <= s.classTo).map((s) => s.name));
 }

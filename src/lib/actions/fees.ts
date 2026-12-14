@@ -1,11 +1,12 @@
 "use server";
 
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
-import { formatTaka, toBn } from "@/lib/bn";
-import { parseNumber, todayISO } from "@/lib/dates";
+import { toBn } from "@/lib/bn";
+import { parseNumber } from "@/lib/dates";
 import { unpaidInvoices } from "@/lib/data/fees";
+import { applyPayment } from "@/lib/fees-core";
 import { PAYMENT_METHODS } from "@/lib/fees-shared";
 import { logAction, requireStaff } from "./guard";
 
@@ -50,33 +51,7 @@ export async function receivePayment(_prev: PaymentState, form: FormData): Promi
   const [st] = await db.select().from(schema.students).where(eq(schema.students.studentCode, code)).limit(1);
   if (!st) return { error: "শিক্ষার্থী পাওয়া যায়নি।" };
 
-  const result = await db.transaction(async (tx) => {
-    const bills = await unpaidInvoices(st.id, tx);
-    const totalDue = bills.reduce((a, b) => a + b.amount - b.paidAmount, 0);
-    if (amount > totalDue) return { error: `বকেয়ার (${formatTaka(totalDue)}) চেয়ে বেশি নেওয়া যাবে না।` };
-
-    const year = todayISO().slice(0, 4);
-    const prefix = `R-${year}-`;
-    const [{ max }] = await tx
-      .select({ max: sql<string | null>`max(${schema.feePayments.receiptNo})` })
-      .from(schema.feePayments)
-      .where(like(schema.feePayments.receiptNo, `${prefix}%`));
-    const receiptNo = prefix + String((max ? Number(max.slice(prefix.length)) : 0) + 1).padStart(5, "0");
-
-    const paidAt = new Date();
-    await tx.insert(schema.feePayments).values({ studentId: st.id, amount, method, receiptNo, receivedBy: user.id, paidAt });
-    let left = amount;
-    for (const b of bills) {
-      if (left <= 0) break;
-      const take = Math.min(left, b.amount - b.paidAmount);
-      left -= take;
-      await tx
-        .update(schema.feeInvoices)
-        .set({ paidAmount: b.paidAmount + take, paidAt, method, receiptNo })
-        .where(eq(schema.feeInvoices.id, b.id));
-    }
-    return { receiptNo, remaining: totalDue - amount, paidAt };
-  });
+  const result = await db.transaction((tx) => applyPayment(tx, st.id, amount, method, user.id));
   if ("error" in result) return { error: result.error };
 
   await logAction(user.id, "create", "fee_payments", result.receiptNo, { student: code, amount, method });
@@ -123,4 +98,30 @@ export async function createBills(_prev: BillState, form: FormData): Promise<Bil
   revalidatePath("/admin/fees");
   const skipped = students.length - fresh.length;
   return { ok: `${toBn(fresh.length)} জনের বিল তৈরি হয়েছে${skipped ? `; ${toBn(skipped)} জনের আগেই এই বিল ছিল` : ""}।` };
+}
+
+export type ReviewPayState = { ok?: string; error?: string };
+
+/** Office checks a guardian-reported bKash/Nagad/Rocket payment against its statement, then approves or rejects. */
+export async function reviewPaymentRequest(id: string, approve: boolean): Promise<ReviewPayState> {
+  const user = await requireStaff();
+  const [req] = await db.select().from(schema.paymentRequests).where(eq(schema.paymentRequests.id, id));
+  if (!req || req.status !== "pending") return { error: "এই পেমেন্টের সিদ্ধান্ত আগেই হয়েছে।" };
+  if (!approve) {
+    await db.update(schema.paymentRequests).set({ status: "rejected", reviewedBy: user.id }).where(eq(schema.paymentRequests.id, id));
+    await logAction(user.id, "reject", "payment_requests", id, null);
+    revalidatePath("/admin/fees");
+    return { ok: "বাতিল করা হয়েছে।" };
+  }
+  const result = await db.transaction(async (tx) => {
+    const r = await applyPayment(tx, req.studentId, req.amount, req.method, user.id, `TrxID ${req.trxId}`);
+    if ("error" in r) return r;
+    await tx.update(schema.paymentRequests).set({ status: "approved", reviewedBy: user.id, paymentId: r.paymentId }).where(eq(schema.paymentRequests.id, id));
+    return r;
+  });
+  if ("error" in result) return { error: result.error };
+  await logAction(user.id, "approve", "payment_requests", id, { receipt: result.receiptNo });
+  revalidatePath("/admin/fees");
+  revalidatePath("/app/fee");
+  return { ok: `গ্রহণ করা হয়েছে — রসিদ ${result.receiptNo}` };
 }

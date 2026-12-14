@@ -8,12 +8,6 @@ import { joinParts } from "@/lib/text";
 
 export const metadata: Metadata = { title: "অনলাইন ভর্তি ফর্ম" };
 
-const DATES = [
-  ["আবেদন শুরু", "[তারিখ]"],
-  ["শেষ তারিখ", "[তারিখ]"],
-  ["ভর্তি পরীক্ষা / লটারি", "[তারিখ]"],
-  ["ফলাফল প্রকাশ", "[তারিখ]"],
-];
 
 const REQUIRED_DOCS = [
   "শিক্ষার্থীর জন্ম নিবন্ধন সনদ",
@@ -24,12 +18,18 @@ const REQUIRED_DOCS = [
 
 export default async function AdmissionPage() {
   const [SCHOOL, t] = await Promise.all([getSchool(), getContent()]);
+  const DATES = [
+    ["আবেদন শুরু", t("admission.date_start")],
+    ["শেষ তারিখ", t("admission.date_end")],
+    ["ভর্তি পরীক্ষা / লটারি", t("admission.date_exam")],
+    ["ফলাফল প্রকাশ", t("admission.date_result")],
+  ];
   return (
     <>
       <SiteHeader variant="minimal" />
       <main>
         <Container className="flex flex-wrap items-start gap-7 pb-16 pt-10">
-          <AdmissionForm />
+          <AdmissionForm fee={t("admission.fee")} feeNote={t("admission.fee_note")} session={t("admission.session")} open={t("admission.open").trim() !== "না"} />
           <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-4">
             <div className="flex flex-col gap-3.5 rounded-3xl bg-ink p-6 text-white">
               <h2 className="text-xl">গুরুত্বপূর্ণ তারিখ</h2>

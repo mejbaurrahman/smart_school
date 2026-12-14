@@ -1,66 +1,55 @@
 import type { Metadata } from "next";
 import { IssuedBooks } from "@/components/admin/library/IssuedBooks";
+import { AddBookButton, IssueForm } from "@/components/admin/library/LibraryForms";
 import { AdminPageHeader, Callout, Panel, ProgressBar, StatCard, StatGrid } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/Field";
+import { requireStaffPage } from "@/lib/actions/guard";
+import { formatTaka, toBn } from "@/lib/bn";
+import { FINE_PER_DAY, libraryOverview } from "@/lib/data/library";
 
 export const metadata: Metadata = { title: "লাইব্রেরি" };
 
-const CATEGORIES: [string, string, number][] = [
-  ["গল্প ও উপন্যাস", "৩,২১০", 82],
-  ["বিজ্ঞান", "১,৮৪০", 55],
-  ["পাঠ্যবই ও সহায়ক", "১,৬২০", 48],
-  ["ইতিহাস ও মুক্তিযুদ্ধ", "৯৮০", 30],
-  ["ইংরেজি বই", "৭৬০", 24],
-];
-
-export default function LibraryPage() {
+export default async function LibraryPage() {
+  await requireStaffPage("/admin/library");
+  const d = await libraryOverview();
+  const max = Math.max(1, ...d.cats.map((c) => c.copies));
+  const due = new Date(Date.parse(d.today) + 14 * 864e5).toISOString().slice(0, 10);
   return (
     <>
       <AdminPageHeader
         title="লাইব্রেরি ব্যবস্থাপনা"
-        subtitle="বই ইস্যু, ফেরত, জরিমানা আর স্টক এক জায়গায় · নমুনা ডেটা"
-        actions={
-          <>
-            <Button size="sm" variant="outline">বারকোড লেবেল প্রিন্ট</Button>
-            <Button size="sm">+ নতুন বই যোগ</Button>
-          </>
-        }
+        subtitle="বই ইস্যু, ফেরত, জরিমানা আর স্টক এক জায়গায়"
+        actions={<AddBookButton categories={d.cats.map((c) => c.category)} />}
       />
       <StatGrid>
-        <StatCard label="মোট বই" value="৮,৪১০" />
-        <StatCard label="এখন ইস্যু করা" value="৩৮৬" />
-        <StatCard label="ফেরত দিতে দেরি" value="২৭" valueClassName="text-[#B91C1C]" />
-        <StatCard label="জরিমানা আদায় (এ মাসে)" value="৳ ৬৪০" />
+        <StatCard label="মোট বই" value={toBn(d.books.copies.toLocaleString("en-IN"))} note={`${toBn(d.books.titles)}টি শিরোনাম`} />
+        <StatCard label="এখন ইস্যু করা" value={toBn(d.loans.length)} />
+        <StatCard label="ফেরত দিতে দেরি" value={toBn(d.overdue)} valueClassName={d.overdue ? "text-[#B91C1C]" : undefined} />
+        <StatCard label="জরিমানা আদায় (এ মাসে)" value={formatTaka(d.fines)} />
       </StatGrid>
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_600px] flex-col gap-5">
           <Panel className="flex flex-col gap-3.5">
             <h2 className="text-xl">দ্রুত বই ইস্যু</h2>
-            <form className="flex flex-wrap items-end gap-3">
-              <TextField compact label="শিক্ষার্থী আইডি / আইডি কার্ড স্ক্যান" placeholder="SS-২০২২-০৪১৮" className="flex-[1_1_200px]" />
-              <TextField compact label="বইয়ের বারকোড" placeholder="BK-০০৪৫১২" className="flex-[1_1_200px]" />
-              <TextField compact label="ফেরতের তারিখ" defaultValue="২৬ ডিসেম্বর" className="flex-[0_1_150px]" />
-              <Button size="sm" type="submit" className="px-5">ইস্যু করুন</Button>
-            </form>
+            <IssueForm defaultDue={due} />
           </Panel>
-          <IssuedBooks />
+          <IssuedBooks loans={d.loans} today={d.today} />
         </div>
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
           <Panel className="flex flex-col gap-3.5">
             <h2 className="text-xl">ধরন অনুযায়ী বই</h2>
-            {CATEGORIES.map(([n, count, pct]) => (
-              <div key={n} className="flex flex-col gap-1.5">
+            {d.cats.length === 0 && <p className="text-sm text-muted">এখনো কোনো বই যোগ করা হয়নি।</p>}
+            {d.cats.map((c) => (
+              <div key={c.category} className="flex flex-col gap-1.5">
                 <div className="flex justify-between text-[15px]">
-                  <span>{n}</span>
-                  <b>{count}</b>
+                  <span>{c.category}</span>
+                  <b>{toBn(c.copies)}</b>
                 </div>
-                <ProgressBar value={pct} label={n} />
+                <ProgressBar value={(c.copies / max) * 100} label={c.category} />
               </div>
             ))}
           </Panel>
           <Callout tone="purple" className="rounded-[18px] px-5">
-            <b>স্বয়ংক্রিয় রিমাইন্ডার:</b> ফেরতের ১ দিন আগে শিক্ষার্থী ও অভিভাবকের অ্যাপে নোটিফিকেশন যায়। দেরি হলে প্রতিদিন ৳ ২ জরিমানা যোগ হয়।
+            <b>জরিমানা:</b> ফেরতের তারিখের পর প্রতিদিন {formatTaka(FINE_PER_DAY)} — ফেরত নেওয়ার সময় নিজে থেকে হিসাব হয়।
           </Callout>
         </div>
       </div>

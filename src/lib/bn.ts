@@ -9,3 +9,10 @@ export function toBn(value: string | number): string {
 export function formatTaka(amount: number): string {
   return "৳ " + toBn(amount.toLocaleString("en-IN"));
 }
+
+/** Large amounts in lakh: ৳ ১৪.৬ লাখ; smaller ones as formatTaka. */
+export function formatTakaShort(amount: number): string {
+  if (Math.abs(amount) < 100000) return formatTaka(amount);
+  const lakh = amount / 100000;
+  return `৳ ${toBn(lakh >= 100 ? Math.round(lakh) : lakh.toFixed(1).replace(/\.0$/, ""))} লাখ`;
+}

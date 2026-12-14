@@ -19,7 +19,7 @@ import {
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-export const roleEnum = pgEnum("role", ["super_admin", "school_admin", "teacher", "staff", "guardian"]);
+export const roleEnum = pgEnum("role", ["super_admin", "school_admin", "teacher", "staff", "guardian", "president"]);
 export const attendanceStatusEnum = pgEnum("attendance_status", ["present", "absent", "late", "leave"]);
 
 /** The school this installation belongs to. Exactly one row. */
@@ -54,16 +54,19 @@ export const users = pgTable(
   "users",
   {
     id: id(),
-    email: text("email").notNull(),
-    name: text("name").notNull(),
+    /** Login ID: mobile number, 11 digits (see lib/phone.ts). */
     phone: text("phone"),
+    email: text("email"),
+    name: text("name").notNull(),
     role: roleEnum("role").notNull(),
+    /** Extra duties, e.g. "complaints" for the complaint-handling teacher. */
+    permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
     passwordHash: text("password_hash").notNull(),
     active: boolean("active").notNull().default(true),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex("users_email_unique").on(sql`lower(${t.email})`)],
+  (t) => [uniqueIndex("users_email_unique").on(sql`lower(${t.email})`), uniqueIndex("users_phone_unique").on(t.phone)],
 );
 
 export const sessions = pgTable("sessions", {
@@ -108,6 +111,11 @@ export const staff = pgTable("staff", {
   name: text("name").notNull(),
   designation: text("designation").notNull(),
   subject: text("subject"),
+  /** Shown as a filter on the website: প্রশাসন, বিজ্ঞান, ভাষা, মানবিক … */
+  department: text("department"),
+  qualification: text("qualification"),
+  /** ID used on the ID card and by the gate device, e.g. T-001. */
+  staffCode: text("staff_code").unique(),
   kind: text("kind").notNull().default("teacher"),
   phone: text("phone"),
   email: text("email"),
@@ -189,6 +197,134 @@ export const exams = pgTable("exams", {
   startsOn: date("starts_on"),
   endsOn: date("ends_on"),
   resultsPublished: boolean("results_published").notNull().default(false),
+  /** Withhold admit cards from students with unpaid bills. */
+  holdAdmitOnDues: boolean("hold_admit_on_dues").notNull().default(true),
+  admitPublished: boolean("admit_published").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const examSchedule = pgTable("exam_schedule", {
+  id: id(),
+  examId: uuid("exam_id")
+    .notNull()
+    .references(() => exams.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  subject: text("subject").notNull(),
+  classFrom: integer("class_from").notNull().default(1),
+  classTo: integer("class_to").notNull().default(10),
+  startTime: text("start_time").notNull().default("10:00"),
+  endTime: text("end_time").notNull().default("13:00"),
+  createdAt: createdAt(),
+});
+
+/** Exam halls; students are seated automatically, two classes side by side. */
+export const examRooms = pgTable("exam_rooms", {
+  id: id(),
+  examId: uuid("exam_id")
+    .notNull()
+    .references(() => exams.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  capacity: integer("capacity").notNull(),
+  invigilators: text("invigilators"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Subjects taught, with the class range and how the 100 marks are split. */
+export const subjects = pgTable("subjects", {
+  id: id(),
+  name: text("name").notNull(),
+  classFrom: integer("class_from").notNull().default(1),
+  classTo: integer("class_to").notNull().default(10),
+  writtenMax: integer("written_max").notNull().default(70),
+  mcqMax: integer("mcq_max").notNull().default(30),
+  /** Index into the subject colour palette. */
+  color: integer("color").notNull().default(0),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** One period of the weekly class routine. day 0 = Saturday … 5 = Thursday. */
+export const routineSlots = pgTable(
+  "routine_slots",
+  {
+    id: id(),
+    classLevel: integer("class_level").notNull(),
+    section: text("section").notNull().default("ক"),
+    day: integer("day").notNull(),
+    period: integer("period").notNull(),
+    subjectId: uuid("subject_id")
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
+    staffId: uuid("staff_id").references(() => staff.id, { onDelete: "set null" }),
+    room: text("room"),
+  },
+  (t) => [uniqueIndex("routine_slot_unique").on(t.classLevel, t.section, t.day, t.period)],
+);
+
+export const homework = pgTable("homework", {
+  id: id(),
+  classLevel: integer("class_level").notNull(),
+  section: text("section").notNull().default("ক"),
+  subject: text("subject").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  staffId: uuid("staff_id").references(() => staff.id, { onDelete: "set null" }),
+  notifyGuardians: boolean("notify_guardians").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const books = pgTable("books", {
+  id: id(),
+  /** Barcode, e.g. BK-000001. */
+  code: text("code").notNull().unique(),
+  title: text("title").notNull(),
+  author: text("author"),
+  category: text("category").notNull().default("অন্যান্য"),
+  copies: integer("copies").notNull().default(1),
+  createdAt: createdAt(),
+});
+
+export const bookLoans = pgTable("book_loans", {
+  id: id(),
+  bookId: uuid("book_id")
+    .notNull()
+    .references(() => books.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  issuedOn: date("issued_on").notNull(),
+  dueOn: date("due_on").notNull(),
+  returnedOn: date("returned_on"),
+  /** Late fine charged on return, whole taka. */
+  fine: integer("fine").notNull().default(0),
+  createdAt: createdAt(),
+});
+
+/** Payments a guardian reports (bKash/Nagad/Rocket transaction ID), checked by the office. */
+export const paymentRequests = pgTable("payment_requests", {
+  id: id(),
+  studentId: uuid("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  method: text("method").notNull(),
+  trxId: text("trx_id").notNull(),
+  payerPhone: text("payer_phone"),
+  /** pending | approved | rejected */
+  status: text("status").notNull().default("pending"),
+  paymentId: uuid("payment_id").references(() => feePayments.id, { onDelete: "set null" }),
+  reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** Today's agenda on the dashboard. */
+export const events = pgTable("events", {
+  id: id(),
+  title: text("title").notNull(),
+  place: text("place"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 });
 
@@ -219,7 +355,8 @@ export const attendance = pgTable(
     staffId: uuid("staff_id").references(() => staff.id, { onDelete: "cascade" }),
     day: date("day").notNull(),
     status: attendanceStatusEnum("status").notNull(),
-    inTime: text("in_time"),
+    /** HH:MM, Asia/Dhaka. */
+  inTime: text("in_time"),
     outTime: text("out_time"),
     device: text("device"),
     createdAt: createdAt(),
@@ -233,8 +370,11 @@ export const attendance = pgTable(
 
 export const complaints = pgTable("complaints", {
   id: id(),
+  /** Given to the person who complained, e.g. CMP-2026-0001. */
+  trackingNo: text("tracking_no").unique(),
   target: text("target").notNull(),
   aboutName: text("about_name"),
+  aboutStaffId: uuid("about_staff_id").references(() => staff.id, { onDelete: "set null" }),
   aboutStudentId: uuid("about_student_id").references(() => students.id, { onDelete: "set null" }),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
@@ -245,8 +385,22 @@ export const complaints = pgTable("complaints", {
   createdAt: createdAt(),
 });
 
+/** What happened to a complaint: notes, hearings, decisions. */
+export const complaintEvents = pgTable("complaint_events", {
+  id: id(),
+  complaintId: uuid("complaint_id")
+    .notNull()
+    .references(() => complaints.id, { onDelete: "cascade" }),
+  note: text("note").notNull(),
+  status: text("status"),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
 export const admissionApplications = pgTable("admission_applications", {
   id: id(),
+  /** Given to the applicant, e.g. ADM-2027-0001. */
+  applicationNo: text("application_no").unique(),
   studentName: text("student_name").notNull(),
   classLevel: integer("class_level").notNull(),
   guardianName: text("guardian_name"),

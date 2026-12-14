@@ -9,9 +9,9 @@ export function todayISO(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: TZ });
 }
 
-/** Current time in Bangladesh as H:MM (24h). */
+/** Current time in Bangladesh as HH:MM (24h). */
 export function nowTime(now = new Date()): string {
-  return now.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "numeric", minute: "2-digit", hour12: false });
+  return now.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 /** "১৩ ডিসেম্বর ২০২৬" from a Date or YYYY-MM-DD. */
@@ -37,4 +37,9 @@ export function monthStart(now = new Date()): Date {
 export function parseNumber(s: string): number {
   const ascii = s.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/[,\s৳]/g, "");
   return ascii === "" ? NaN : Number(ascii);
+}
+
+/** Weekday in Bangladesh today, 0 = Sunday (like Date.getDay). */
+export function todayWeekday(now = new Date()): number {
+  return new Date(`${todayISO(now)}T12:00:00Z`).getUTCDay();
 }

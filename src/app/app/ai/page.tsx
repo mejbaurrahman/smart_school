@@ -15,7 +15,7 @@ export default function AiPage() {
         </span>
         <div>
           <h1 className="text-lg font-bold">AI পড়া সহায়ক</h1>
-          <div className="text-xs text-muted">৭ম শ্রেণির পাঠ্যবই অনুযায়ী</div>
+          <div className="text-xs text-muted">নমুনা — AI সেবা এখনো যুক্ত হয়নি</div>
         </div>
       </header>
       <main className="flex flex-1 flex-col">

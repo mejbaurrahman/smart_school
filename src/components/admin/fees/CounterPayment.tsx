@@ -7,7 +7,7 @@ import { useSchool } from "@/components/school/SchoolProvider";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { lookupStudent, receivePayment, type LookupState, type PaymentState } from "@/lib/actions/fees";
-import { formatTaka, toBn } from "@/lib/bn";
+import { formatTaka } from "@/lib/bn";
 import { bnDate } from "@/lib/dates";
 import { PAYMENT_METHODS } from "@/lib/fees-shared";
 

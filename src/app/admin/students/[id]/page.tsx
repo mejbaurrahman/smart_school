@@ -10,6 +10,10 @@ import { PictureSlot } from "@/components/ui/PictureSlot";
 import { requireRole } from "@/lib/auth/session";
 import { formatTaka, toBn } from "@/lib/bn";
 import { getStudent } from "@/lib/data/students";
+import { latestResultFor } from "@/lib/data/results";
+import { IssueLogin } from "@/components/admin/IssueLogin";
+import { issueGuardianLogin } from "@/lib/actions/logins";
+import { formatPhone } from "@/lib/phone";
 
 type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ saved?: string }> };
 
@@ -31,6 +35,7 @@ export default async function StudentProfilePage({ params, searchParams }: Props
   const saved = (await searchParams)?.saved;
   if (!r) notFound();
   const { student: st, invoices, due, attendance } = r;
+  const latest = await latestResultFor(st);
   const s = { ...st, cls: CLASS_LABELS[st.classLevel - 1] ?? toBn(st.classLevel), roll: st.roll === null ? "—" : toBn(st.roll) };
 
   const details: [string, string][] = [
@@ -38,7 +43,7 @@ export default async function StudentProfilePage({ params, searchParams }: Props
     ["জন্ম তারিখ", fmtDate(st.dateOfBirth)],
     ["লিঙ্গ", st.gender ?? "—"],
     ["অভিভাবক", st.guardianName ?? "—"],
-    ["অভিভাবকের মোবাইল", st.guardianPhone ?? "—"],
+    ["অভিভাবকের মোবাইল", st.guardianPhone ? toBn(formatPhone(st.guardianPhone)) : "—"],
     ["ঠিকানা", st.address ?? "—"],
   ];
 
@@ -83,12 +88,19 @@ export default async function StudentProfilePage({ params, searchParams }: Props
               </div>
             ))}
           </dl>
+          <div className="flex flex-col gap-1.5">
+            <b className="text-[15px]">অভিভাবক অ্যাপ</b>
+            <span className="text-sm text-muted">
+              {st.guardianUserId ? "অভিভাবকের লগইন আছে।" : "অভিভাবকের মোবাইল নম্বর দিয়ে লগইন তৈরি করুন।"} একই নম্বরের সব সন্তান একই অ্যাপে দেখা যাবে।
+            </span>
+            <IssueLogin action={issueGuardianLogin.bind(null, st.id)} hasLogin={!!st.guardianUserId} label="অভিভাবকের লগইন" />
+          </div>
         </Panel>
         <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-5">
           <StatGrid min={160}>
             <StatCard label="উপস্থিতি" value={attendance === null ? "—" : `${toBn(attendance)}%`} />
-            <StatCard label="বার্ষিক GPA" value="৫.০০" />
-            <StatCard label="শ্রেণিতে অবস্থান" value="২য়" />
+            <StatCard label={latest ? `GPA (${latest.exam.name})` : "GPA"} value={latest ? toBn(latest.result.gpa.toFixed(2)) : "—"} />
+            <StatCard label="শ্রেণিতে অবস্থান" value={latest ? toBn(latest.result.position) : "—"} />
             <StatCard
               label="বকেয়া ফি"
               value={formatTaka(due)}
@@ -96,7 +108,7 @@ export default async function StudentProfilePage({ params, searchParams }: Props
             />
           </StatGrid>
           <Panel>
-            <ProfileTabs />
+            <ProfileTabs title={latest ? `${latest.exam.name} ${toBn(latest.exam.year)}` : null} subjects={latest?.result.subjects ?? []} />
           </Panel>
           <Panel className="flex flex-col gap-3.5">
             <h2 className="text-xl">ফি ইতিহাস</h2>

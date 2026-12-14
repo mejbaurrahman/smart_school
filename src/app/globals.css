@@ -63,4 +63,17 @@
     inset: 0 auto auto 0;
     width: 80mm;
   }
+  /* Admit cards, ID cards and result sheets: print only the printable block. */
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
 }

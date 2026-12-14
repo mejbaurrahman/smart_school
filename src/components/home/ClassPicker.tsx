@@ -6,7 +6,7 @@ import { Eyebrow } from "@/components/ui/Eyebrow";
 import { cn } from "@/lib/cn";
 import { CLASS_LABELS, subjectsFor } from "./data";
 
-export function ClassPicker() {
+export function ClassPicker({ subjects }: { subjects: string[][] }) {
   const [active, setActive] = useState(6);
   const name = CLASS_LABELS[active];
 
@@ -41,16 +41,15 @@ export function ClassPicker() {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {subjectsFor(active).map((s) => (
+          {(subjects[active]?.length ? subjects[active] : subjectsFor(active)).map((s) => (
             <span key={s} className="rounded-[10px] border border-line bg-white px-3.5 py-2 text-[15px]">
               {s}
             </span>
           ))}
         </div>
         <div className="flex flex-wrap gap-3 pt-1 font-semibold">
-          <Link href="#">ক্লাস রুটিন →</Link>
-          <Link href="#">সিলেবাস (PDF) →</Link>
-          <Link href="#">বই তালিকা →</Link>
+          <Link href="/#result">ফলাফল দেখুন →</Link>
+          <Link href="/admission">ভর্তি আবেদন →</Link>
         </div>
       </div>
     </div>

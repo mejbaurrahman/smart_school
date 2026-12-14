@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
+import { normalizePhone } from "@/lib/phone";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
@@ -40,6 +41,13 @@ export async function saveRow(table: string, id: string | null, _prev: FormState
   }
 
   if (table === "users") {
+    if (values.phone !== undefined && values.phone !== null) {
+      const phone = normalizePhone(values.phone);
+      if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন — এটাই লগইন আইডি।" };
+      values.phone = phone;
+    } else if (!id) {
+      return { error: "মোবাইল নম্বর দিন — এটাই লগইন আইডি।" };
+    }
     const pw = String(form.get("__password") ?? "");
     if (pw) {
       if (pw.length < MIN_PASSWORD_LENGTH) return { error: `পাসওয়ার্ড অন্তত ${MIN_PASSWORD_LENGTH} অক্ষরের হতে হবে।` };

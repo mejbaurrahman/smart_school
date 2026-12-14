@@ -7,3 +7,6 @@ export const METHOD_COLORS: Record<string, string> = {
   রকেট: "#8C3494",
   "কার্ড / ব্যাংক": "#4F46E5",
 };
+
+/** Mobile-banking methods a guardian can report a payment through (checked by the office). */
+export const MOBILE_METHODS = ["বিকাশ", "নগদ", "রকেট"] as const;

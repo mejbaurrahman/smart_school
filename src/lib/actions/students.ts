@@ -3,6 +3,7 @@
 import { and, eq, like, ne, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
+import { normalizePhone } from "@/lib/phone";
 import { parseNumber, todayISO } from "@/lib/dates";
 import { logAction, requireStaff } from "./guard";
 
@@ -35,6 +36,9 @@ export async function saveStudent(id: string | null, _prev: StudentFormState, fo
   if (!Number.isInteger(classLevel) || classLevel < 1 || classLevel > 10) return { error: "শ্রেণি নির্বাচন করুন।" };
   if (roll !== null && (!Number.isInteger(roll) || roll < 1)) return { error: "রোল একটি ধনাত্মক সংখ্যা হতে হবে।" };
   if (dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { error: "জন্ম তারিখ সঠিক নয়।" };
+  const phoneRaw = str(form, "guardianPhone");
+  const guardianPhone = phoneRaw ? normalizePhone(phoneRaw) : null;
+  if (phoneRaw && !guardianPhone) return { error: "অভিভাবকের মোবাইল নম্বর সঠিক নয় (০১ দিয়ে শুরু, ১১ সংখ্যা)।" };
 
   let code = str(form, "studentCode").toUpperCase();
   if (!code) code = id ? "" : await nextCode();
@@ -56,7 +60,7 @@ export async function saveStudent(id: string | null, _prev: StudentFormState, fo
     gender: opt(form, "gender"),
     dateOfBirth: dob || null,
     guardianName: opt(form, "guardianName"),
-    guardianPhone: opt(form, "guardianPhone"),
+    guardianPhone,
     address: opt(form, "address"),
     status: str(form, "status") || "active",
   };

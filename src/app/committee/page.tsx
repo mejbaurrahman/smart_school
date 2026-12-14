@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Card } from "@/components/ui/Card";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { PictureSlot } from "@/components/ui/PictureSlot";
-import { committee } from "@/lib/data/public";
+import { committee, teacherDirectory } from "@/lib/data/public";
 import { getContent, paragraphs } from "@/lib/content";
 
 type T = Awaited<ReturnType<typeof getContent>>;
@@ -94,7 +94,7 @@ function ManagingCommittee({ members, t }: { members: Awaited<ReturnType<typeof 
 }
 
 export default async function CommitteePage() {
-  const [members, t] = await Promise.all([committee(), getContent()]);
+  const [members, t, teachers] = await Promise.all([committee(), getContent(), teacherDirectory()]);
   return (
     <>
       <SiteHeader active="/committee" />
@@ -106,7 +106,7 @@ export default async function CommitteePage() {
           <PresidentMessage t={t} />
           <HeadTeacherMessage t={t} />
           <ManagingCommittee members={members} t={t} />
-          <TeacherDirectory />
+          <TeacherDirectory teachers={teachers} />
         </Container>
       </main>
       <SiteFooter />

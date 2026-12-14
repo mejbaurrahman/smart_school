@@ -32,6 +32,24 @@ export const CONTENT_DEFAULTS = {
     description: "কমিটি পাতা: প্রধান শিক্ষকের বাণী",
   },
   "admission.office_hours": { value: "সকাল ৯টা–বিকাল ৪টা", description: "ভর্তি পাতা: অফিস সময়" },
+  "admission.open": { value: "হ্যাঁ", description: "ভর্তি পাতা: অনলাইন আবেদন চালু? (হ্যাঁ / না)" },
+  "admission.session": { value: "২০২৭", description: "ভর্তি পাতা: কোন শিক্ষাবর্ষের ভর্তি" },
+  "admission.date_start": { value: "[তারিখ]", description: "ভর্তি পাতা: আবেদন শুরু" },
+  "admission.date_end": { value: "[তারিখ]", description: "ভর্তি পাতা: আবেদনের শেষ তারিখ" },
+  "admission.date_exam": { value: "[তারিখ]", description: "ভর্তি পাতা: ভর্তি পরীক্ষা / লটারি" },
+  "admission.date_result": { value: "[তারিখ]", description: "ভর্তি পাতা: ফলাফল প্রকাশ" },
+  "admission.fee": { value: "[পরিমাণ]", description: "ভর্তি পাতা: আবেদন ফি (টাকা)" },
+  "fee.bkash": { value: "[বিকাশ মার্চেন্ট নম্বর]", description: "ফি পাতা ও অভিভাবক অ্যাপ: বিকাশে টাকা পাঠানোর নম্বর (খালি রাখলে বিকাশ দেখাবে না)" },
+  "fee.nagad": { value: "[নগদ মার্চেন্ট নম্বর]", description: "ফি পাতা ও অভিভাবক অ্যাপ: নগদে টাকা পাঠানোর নম্বর (খালি রাখলে দেখাবে না)" },
+  "fee.rocket": { value: "[রকেট মার্চেন্ট নম্বর]", description: "ফি পাতা ও অভিভাবক অ্যাপ: রকেটে টাকা পাঠানোর নম্বর (খালি রাখলে দেখাবে না)" },
+  "fee.late_note": {
+    value: "প্রতি মাসের ১৫ তারিখের পর বেতন দিলে [পরিমাণ] টাকা বিলম্ব ফি যোগ হবে।",
+    description: "ফি পাতা: বিলম্ব ফি-র নিয়ম",
+  },
+  "admission.fee_note": {
+    value: "আবেদন ফি স্কুল অফিসে বা স্কুলের বিকাশ নম্বরে দিন। বিকাশে দিলে ট্রানজেকশন আইডি লিখুন।",
+    description: "ভর্তি পাতা: আবেদন ফি কীভাবে দেবেন",
+  },
 } as const satisfies Record<string, { value: string; description: string }>;
 
 export type ContentKey = keyof typeof CONTENT_DEFAULTS;

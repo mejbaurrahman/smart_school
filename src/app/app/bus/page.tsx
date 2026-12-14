@@ -43,10 +43,13 @@ export default function BusPage() {
           <BackLink href="/app" />
         </div>
         <h1 className="flex items-center gap-2 rounded-[14px] bg-white px-3.5 py-2.5 font-sans text-base font-semibold shadow-[0_6px_16px_rgba(16,25,53,.12)]">
-          <span className="size-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
-          লাইভ · বাস ০৩
+          <span className="size-2 rounded-full bg-muted" aria-hidden="true" />
+          বাস ট্র্যাক
         </h1>
       </div>
+      <p role="note" className="relative z-10 mx-4 mt-3 rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-warn-ink">
+        নমুনা দেখানো হচ্ছে — বাসের GPS ডিভাইস এখনো যুক্ত হয়নি। যুক্ত হলে এখানে লাইভ অবস্থান দেখা যাবে।
+      </p>
 
       <section
         aria-label="বাসের অবস্থা"

@@ -1,90 +1,65 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { SelectField, TextAreaField, TextField } from "@/components/ui/Field";
-import { Icon } from "@/components/ui/Icon";
-import { ProgressBar } from "@/components/admin/ui";
-import { toBn } from "@/lib/bn";
+import { useActionState, useState } from "react";
+import { TextAreaField, TextField } from "@/components/ui/Field";
+import { addHomework, type TeacherFormState } from "@/lib/actions/teacher";
 
-const PAST = [
-  { title: "অনুশীলনী ৫.১", done: 36, of: 40, color: "#16A34A" },
-  { title: "জ্যামিতি চিত্র অঙ্কন", done: 28, of: 40, color: "#F59E0B" },
-];
+const sel = "box-border min-h-12 w-full rounded-xl border border-line-strong bg-white px-3 font-sans text-[15px] text-ink";
 
-export function HomeworkForm() {
-  const [sent, setSent] = useState(false);
-  const [files, setFiles] = useState<string[]>(["অনুশীলনী_৫.২.pdf"]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    setSent(true);
-  }
+/** Give homework to one of the teacher's class-sections; it shows in guardians' app. */
+export function HomeworkForm({ classes }: { classes: { key: string; label: string; subjects: string[] }[] }) {
+  const [state, run, pending] = useActionState<TeacherFormState, FormData>(addHomework, {});
+  const [cls, setCls] = useState(classes[0]?.key ?? "");
+  const subjects = classes.find((c) => c.key === cls)?.subjects ?? [];
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3.5">
+    <form action={run} className="flex flex-col gap-3.5" key={state.ok ? "sent" : "form"}>
       <section className="flex flex-col gap-3.5 rounded-[20px] bg-white p-4">
         <div className="grid grid-cols-2 gap-2.5">
-          <SelectField label="শ্রেণি" options={["৭ম (ক)", "৮ম (খ)", "৯ম (বিজ্ঞান)"]} className="[&_select]:min-h-12 [&_select]:py-0" />
-          <SelectField label="বিষয়" options={["গণিত", "উচ্চতর গণিত"]} className="[&_select]:min-h-12 [&_select]:py-0" />
-        </div>
-        <TextField label="শিরোনাম" defaultValue="অনুশীলনী ৫.২ — সমাধান কর" required />
-        <TextAreaField
-          label="নির্দেশনা"
-          rows={2}
-          className="[&_textarea]:resize-none"
-          defaultValue="১ থেকে ৮ নম্বর প্রশ্ন খাতায় সমাধান করে ছবি তুলে জমা দাও।"
-        />
-        <TextField label="জমার শেষ সময়" defaultValue="১৩ ডিসেম্বর, রাত ৯:০০" />
-        <div className="flex flex-wrap gap-2">
-          {files.map((f) => (
-            <span key={f} className="flex items-center gap-2 rounded-[10px] bg-canvas px-3 py-2 text-sm">
-              <Icon name="file" size={16} className="text-muted" />
-              {f}
-            </span>
-          ))}
-          <label className="flex min-h-10 cursor-pointer items-center rounded-[10px] border border-dashed border-dropzone bg-white px-3 text-sm font-semibold text-teacher focus-within:ring-2 focus-within:ring-teacher/30">
-            + ফাইল যোগ
-            <input
-              type="file"
-              multiple
-              className="sr-only"
-              onChange={(e) => setFiles((f) => [...f, ...Array.from(e.target.files ?? [], (x) => x.name)])}
-            />
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-body">
+            শ্রেণি
+            <select name="class" value={cls} onChange={(e) => setCls(e.target.value)} className={sel}>
+              {classes.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
           </label>
+          {subjects.length > 0 ? (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold text-body">
+              বিষয়
+              <select name="subject" className={sel}>
+                {subjects.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <TextField label="বিষয়" name="subject" required />
+          )}
         </div>
+        <TextField label="শিরোনাম" name="title" placeholder="যেমন: অনুশীলনী ৫.২ — সমাধান কর" required maxLength={200} />
+        <TextAreaField label="নির্দেশনা" name="body" rows={3} className="[&_textarea]:resize-none" />
+        <TextField label="জমার শেষ সময়" name="due" type="datetime-local" />
         <label className="flex items-center justify-between gap-3 text-[15px] font-semibold">
-          অভিভাবককেও নোটিফিকেশন পাঠান
-          <input type="checkbox" defaultChecked className="size-[22px] accent-teacher" />
+          অভিভাবকের অ্যাপে দেখান
+          <input type="checkbox" name="notify" defaultChecked className="size-[22px] accent-teacher" />
         </label>
       </section>
-
-      <section className="flex flex-col gap-2.5 rounded-[20px] bg-white p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">আগের হোমওয়ার্ক</h2>
-          <span className="text-[13px] text-muted">জমা</span>
-        </div>
-        {PAST.map((p) => (
-          <div key={p.title} className="flex items-center gap-2.5">
-            <span className="flex-1 text-sm">{p.title}</span>
-            <div className="w-[90px]">
-              <ProgressBar value={(p.done / p.of) * 100} label={`${p.title}: জমা`} color={p.color} thickness={6} />
-            </div>
-            <span className="w-11 text-right text-[13px] font-semibold">
-              {toBn(p.done)}/{toBn(p.of)}
-            </span>
-          </div>
-        ))}
-      </section>
-
-      {sent ? (
-        <p role="status" className="flex min-h-[54px] items-center justify-center rounded-[14px] bg-success-soft px-3 text-center font-bold text-[#166534]">
-          হোমওয়ার্ক পাঠানো হয়েছে
+      {state.error && (
+        <p role="alert" className="m-0 text-sm font-semibold text-[#B91C1C]">
+          {state.error}
         </p>
-      ) : (
-        <button type="submit" className="h-[54px] shrink-0 rounded-[14px] bg-teacher text-base font-bold text-white hover:bg-[#115E59]">
-          হোমওয়ার্ক পাঠান
-        </button>
       )}
+      {state.ok && (
+        <p role="status" className="m-0 rounded-[14px] bg-success-soft px-3 py-3 text-center font-bold text-[#166534]">
+          {state.ok}
+        </p>
+      )}
+      <button type="submit" disabled={pending || classes.length === 0} className="h-[54px] shrink-0 rounded-[14px] bg-teacher text-base font-bold text-white hover:bg-[#115E59] disabled:opacity-60">
+        {pending ? "পাঠানো হচ্ছে…" : "হোমওয়ার্ক পাঠান"}
+      </button>
     </form>
   );
 }

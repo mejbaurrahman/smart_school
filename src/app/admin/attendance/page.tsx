@@ -5,6 +5,7 @@ import { CLASS_LABELS } from "@/components/home/data";
 import { ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { requireRole } from "@/lib/auth/session";
+import { bnTime } from "@/lib/academic";
 import { toBn } from "@/lib/bn";
 import { bnLongDate, todayISO } from "@/lib/dates";
 import { attendanceDay, rollCall, sectionsOf } from "@/lib/data/attendance";
@@ -106,7 +107,7 @@ export default async function AttendancePage({ searchParams }: Props) {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[15px] font-bold">{toBn(e.time ?? "")}</div>
+                    <div className="text-[15px] font-bold">{bnTime(e.time)}</div>
                     <Badge tone={STATUS[e.status].tone}>{STATUS[e.status].label}</Badge>
                   </div>
                 </li>
@@ -134,7 +135,7 @@ export default async function AttendancePage({ searchParams }: Props) {
                       {t.name}
                       {t.subject && <div className="text-[13px] font-normal text-muted">{t.subject}</div>}
                     </th>
-                    <td>{t.inTime ? toBn(t.inTime) : "—"}</td>
+                    <td>{bnTime(t.inTime)}</td>
                     <td>{t.status ? <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Badge> : <span className="text-muted">রেকর্ড নেই</span>}</td>
                   </tr>
                 ))}
