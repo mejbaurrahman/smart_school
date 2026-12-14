@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Design tokens from the Smart School design canvas */
+@theme {
+  --color-ink: #101935;          /* primary text, dark surfaces */
+  --color-body: #3D4463;         /* paragraph text, field labels */
+  --color-muted: #5B6280;        /* secondary text */
+  --color-on-dark: #C9CDE4;      /* secondary text on ink */
+  --color-on-brand: #E0E3FF;     /* secondary text on brand */
+  --color-canvas: #F6F7FB;       /* page background */
+  --color-line: #E6E8F2;         /* card borders */
+  --color-line-strong: #D5D8E8;  /* input / outline button borders */
+  --color-divider: #EEF0F6;      /* list separators */
+  --color-dropzone: #C7CBE0;       /* upload drop zones */
+  --color-dark-line: #2A3358;    /* separators on ink */
+  --color-brand: #4F46E5;
+  --color-brand-strong: #4338CA;
+  --color-brand-deep: #312E81;
+  --color-brand-soft: #EEF0FF;
+  --color-brand-tint: #E0E3F7;
+  --color-accent: #F59E0B;
+  --color-success: #15803D;
+  --color-success-soft: #DCFCE7;
+  --color-warn-soft: #FEF3C7;
+  --color-warn-ink: #78350F;
+
+  --font-sans: var(--font-hind-siliguri), sans-serif;
+  --font-display: var(--font-anek-bangla), sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink;
+  }
+  h1, h2, h3 {
+    @apply m-0 font-display;
+  }
+  a {
+    @apply text-brand-strong no-underline hover:text-brand-deep;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+}
