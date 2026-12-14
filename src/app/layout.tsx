@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Anek_Bangla, Hind_Siliguri } from "next/font/google";
 import type { CSSProperties } from "react";
 import { SchoolProvider } from "@/components/school/SchoolProvider";
-import { getSchool, toPublic } from "@/lib/tenant";
-import { DEFAULT_BRAND, FALLBACK_SCHOOL } from "@/lib/tenant-types";
+import { getSchool } from "@/lib/school";
+import { DEFAULT_BRAND } from "@/lib/school-types";
 import "./globals.css";
 
 const anekBangla = Anek_Bangla({
@@ -18,9 +18,11 @@ const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind-siliguri",
 });
 
+/** Everything on the site comes from the database, so render every request fresh. */
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
-  const school = await getSchool();
-  const name = school?.name ?? FALLBACK_SCHOOL.name;
+  const { name } = await getSchool();
   return {
     title: { default: name, template: `%s — ${name}` },
     description: "ভর্তি থেকে ফলাফল, হাজিরা থেকে ফি — স্কুলের সব কাজ এক প্ল্যাটফর্মে।",
@@ -40,8 +42,7 @@ function brandVars(color: string): CSSProperties | undefined {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const school = await getSchool();
-  const pub = school ? toPublic(school) : FALLBACK_SCHOOL;
+  const pub = await getSchool();
   return (
     <html lang="bn" className={`${anekBangla.variable} ${hindSiliguri.variable}`} style={brandVars(pub.brandColor)}>
       <body className="min-h-screen">

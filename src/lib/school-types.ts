@@ -3,18 +3,16 @@ import type { School } from "@/db/schema";
 /** School fields that are safe to send to the browser. */
 export type PublicSchool = Pick<
   School,
-  "id" | "slug" | "name" | "nameEn" | "tagline" | "eiin" | "established" | "phone" | "email" | "address" | "area" | "logoUrl" | "brandColor" | "active"
+  "name" | "nameEn" | "tagline" | "eiin" | "established" | "phone" | "email" | "address" | "area" | "logoUrl" | "brandColor"
 >;
 
 export const DEFAULT_BRAND = "#4F46E5";
 
-/** Shown before any school has been set up. */
+/** Shown until the school profile has been filled in. */
 export const FALLBACK_SCHOOL: PublicSchool = {
-  id: "",
-  slug: "",
   name: "স্মার্ট স্কুল",
   nameEn: "Smart School",
-  tagline: "স্কুল ম্যানেজমেন্ট প্ল্যাটফর্ম",
+  tagline: "১ম – ১০ম শ্রেণি",
   eiin: null,
   established: null,
   phone: null,
@@ -23,5 +21,4 @@ export const FALLBACK_SCHOOL: PublicSchool = {
   area: null,
   logoUrl: null,
   brandColor: DEFAULT_BRAND,
-  active: true,
 };

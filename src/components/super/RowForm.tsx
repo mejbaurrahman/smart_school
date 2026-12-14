@@ -13,13 +13,12 @@ type Props = {
   id: string | null;
   fields: FieldMeta[];
   values: Record<string, string>;
-  schools: { id: string; name: string }[];
   readOnly: boolean;
   isUsers: boolean;
   deleteWarning?: string;
 };
 
-export function RowForm({ table, id, fields, values, schools, readOnly, isUsers, deleteWarning }: Props) {
+export function RowForm({ table, id, fields, values, readOnly, isUsers, deleteWarning }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveRow.bind(null, table, id), {});
 
   return (
@@ -54,17 +53,6 @@ export function RowForm({ table, id, fields, values, schools, readOnly, isUsers,
                 {!f.required && <option value="">—</option>}
                 {f.options?.map((o) => (
                   <option key={o}>{o}</option>
-                ))}
-              </select>
-            );
-          } else if (f.key === "schoolId") {
-            input = (
-              <select name={name} defaultValue={v} className={control}>
-                <option value="">— কোনোটি নয় —</option>
-                {schools.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
                 ))}
               </select>
             );
@@ -103,7 +91,7 @@ export function RowForm({ table, id, fields, values, schools, readOnly, isUsers,
         )}
       </form>
 
-      {id && table !== "audit_log" && (
+      {id && !readOnly && (
         <form
           action={deleteRow.bind(null, table, id)}
           onSubmit={(e) => {

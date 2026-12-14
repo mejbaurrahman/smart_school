@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export type FeeStatus = "paid" | "partial" | "due";
@@ -21,7 +21,7 @@ export type StudentRow = {
 const feeStatus = (amount: number, paid: number): FeeStatus | null =>
   amount === 0 ? null : paid >= amount ? "paid" : paid > 0 ? "partial" : "due";
 
-export async function listStudents(schoolId: string): Promise<StudentRow[]> {
+export async function listStudents(): Promise<StudentRow[]> {
   const s = schema.students;
   const fees = db
     .select({
@@ -30,7 +30,6 @@ export async function listStudents(schoolId: string): Promise<StudentRow[]> {
       paid: sql<number>`sum(${schema.feeInvoices.paidAmount})::int`.as("paid"),
     })
     .from(schema.feeInvoices)
-    .where(eq(schema.feeInvoices.schoolId, schoolId))
     .groupBy(schema.feeInvoices.studentId)
     .as("fees");
   const att = db
@@ -40,7 +39,6 @@ export async function listStudents(schoolId: string): Promise<StudentRow[]> {
       present: sql<number>`count(*) filter (where ${schema.attendance.status} in ('present','late'))::int`.as("present"),
     })
     .from(schema.attendance)
-    .where(eq(schema.attendance.schoolId, schoolId))
     .groupBy(schema.attendance.studentId)
     .as("att");
 
@@ -49,7 +47,7 @@ export async function listStudents(schoolId: string): Promise<StudentRow[]> {
     .from(s)
     .leftJoin(fees, eq(fees.studentId, s.id))
     .leftJoin(att, eq(att.studentId, s.id))
-    .where(and(eq(s.schoolId, schoolId), eq(s.status, "active")))
+    .where(eq(s.status, "active"))
     .orderBy(asc(s.classLevel), asc(s.section), asc(s.roll));
 
   return rows.map((r) => ({
@@ -66,11 +64,11 @@ export async function listStudents(schoolId: string): Promise<StudentRow[]> {
   }));
 }
 
-export async function getStudent(schoolId: string, code: string) {
+export async function getStudent(code: string) {
   const [student] = await db
     .select()
     .from(schema.students)
-    .where(and(eq(schema.students.schoolId, schoolId), eq(schema.students.studentCode, code)))
+    .where(eq(schema.students.studentCode, code))
     .limit(1);
   if (!student) return null;
   const [invoices, [att]] = await Promise.all([

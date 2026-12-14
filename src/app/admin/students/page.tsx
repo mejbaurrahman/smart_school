@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { StudentTable } from "@/components/admin/students/StudentTable";
 import { AdminPageHeader, StatCard, StatGrid } from "@/components/admin/ui";
 import { Button } from "@/components/ui/Button";
-import { requireSchoolUser } from "@/lib/auth/scope";
+import { requireRole } from "@/lib/auth/session";
 import { toBn } from "@/lib/bn";
 import { listStudents } from "@/lib/data/students";
 
@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "শিক্ষার্থী ত�
 
 export default async function StudentsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q } = await searchParams;
-  const { school } = await requireSchoolUser(["school_admin", "staff"], "/admin/students");
-  const students = await listStudents(school.id);
+  await requireRole(["school_admin", "staff"], "/admin/students");
+  const students = await listStudents();
   const monthAgo = Date.now() - 30 * 864e5;
   const primary = students.filter((s) => s.classLevel <= 5).length;
   return (

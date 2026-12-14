@@ -5,16 +5,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminPageHeader, Callout, Panel } from "@/components/admin/ui";
 import { RowForm } from "@/components/super/RowForm";
-import { db, schema } from "@/db";
+import { db } from "@/db";
 import { fieldsOf, isTableKey, TABLES, toInput } from "@/lib/super/tables";
 
-type Props = { params: Promise<{ table: string; id: string }>; searchParams: Promise<{ saved?: string; school?: string }> };
+type Props = { params: Promise<{ table: string; id: string }>; searchParams: Promise<{ saved?: string }> };
 
 export const metadata: Metadata = { title: "সারি সম্পাদনা" };
 
 export default async function RowPage({ params, searchParams }: Props) {
   const { table, id } = await params;
-  const { saved, school } = await searchParams;
+  const { saved } = await searchParams;
   if (!isTableKey(table)) notFound();
   const meta = TABLES[table];
   const t = meta.table as PgTable;
@@ -32,10 +32,7 @@ export default async function RowPage({ params, searchParams }: Props) {
       .where(eq((t as unknown as { id: PgColumn }).id, id));
     if (!row) notFound();
     values = Object.fromEntries(fields.map((f) => [f.key, toInput(f, (row as Record<string, unknown>)[f.key])]));
-  } else if (school) {
-    values.schoolId = school;
   }
-  const schools = await db.select({ id: schema.schools.id, name: schema.schools.name }).from(schema.schools);
 
   return (
     <>
@@ -54,7 +51,6 @@ export default async function RowPage({ params, searchParams }: Props) {
           id={isNew ? null : id}
           fields={fields}
           values={values}
-          schools={schools}
           readOnly={readOnly}
           isUsers={table === "users"}
           deleteWarning={"note" in meta ? meta.note : undefined}

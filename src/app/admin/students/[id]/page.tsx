@@ -7,15 +7,15 @@ import { AdminPageHeader, Badge, Panel, StatCard, StatGrid, Table, Th } from "@/
 import { CLASS_LABELS } from "@/components/home/data";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { PictureSlot } from "@/components/ui/PictureSlot";
-import { requireSchoolUser } from "@/lib/auth/scope";
+import { requireRole } from "@/lib/auth/session";
 import { formatTaka, toBn } from "@/lib/bn";
 import { getStudent } from "@/lib/data/students";
 
 type Props = { params: Promise<{ id: string }> };
 
 async function load(params: Props["params"]) {
-  const { school } = await requireSchoolUser(["school_admin", "staff"], "/admin/students");
-  return getStudent(school.id, decodeURIComponent((await params).id));
+  await requireRole(["school_admin", "staff"], "/admin/students");
+  return getStudent(decodeURIComponent((await params).id));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

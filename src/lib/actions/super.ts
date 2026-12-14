@@ -1,28 +1,21 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
-import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { hashPassword, MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { requireSuperAdmin } from "@/lib/auth/session";
 import { fieldsOf, fromInput, isTableKey, TABLES, type TableKey } from "@/lib/super/tables";
-import { PREVIEW_COOKIE } from "@/lib/tenant";
+import { CONTENT_DEFAULTS } from "@/lib/content-defaults";
 
 export type FormState = { error?: string };
 
 const idCol = (key: TableKey) => (TABLES[key].table as unknown as { id: PgColumn }).id;
 
-function audit(userId: string, action: string, table: string, rowId: string | null, changes: unknown, schoolId?: unknown) {
-  return db.insert(schema.auditLog).values({
-    userId,
-    action,
-    tableName: table,
-    rowId,
-    changes: changes as object,
-    schoolId: typeof schoolId === "string" ? schoolId : null,
-  });
+function audit(userId: string, action: string, table: string, rowId: string | null, changes: unknown) {
+  return db.insert(schema.auditLog).values({ userId, action, tableName: table, rowId, changes: changes as object });
 }
 
 function maskSecrets(obj: Record<string, unknown>) {
@@ -54,7 +47,6 @@ export async function saveRow(table: string, id: string | null, _prev: FormState
     } else if (!id) {
       return { error: "নতুন ব্যবহারকারীর পাসওয়ার্ড দিন।" };
     }
-    if (values.role !== "super_admin" && !values.schoolId) return { error: "সুপার অ্যাডমিন ছাড়া সবার স্কুল নির্বাচন করতে হবে।" };
     if (id === me.id && (values.role !== "super_admin" || values.active === false))
       return { error: "নিজের সুপার অ্যাডমিন ক্ষমতা বা অ্যাকাউন্ট বন্ধ করা যাবে না।" };
   }
@@ -68,11 +60,11 @@ export async function saveRow(table: string, id: string | null, _prev: FormState
       const changed = Object.fromEntries(
         Object.entries(values).filter(([k, v]) => JSON.stringify((before as Record<string, unknown>)[k]) !== JSON.stringify(v)),
       );
-      await audit(me.id, "update", table, id, maskSecrets(changed), values.schoolId ?? (before as Record<string, unknown>).schoolId);
+      await audit(me.id, "update", table, id, maskSecrets(changed));
     } else {
       const [row] = await db.insert(t).values(values).returning();
       rowId = String((row as Record<string, unknown>).id);
-      await audit(me.id, "create", table, rowId, maskSecrets(values), values.schoolId ?? (table === "schools" ? rowId : null));
+      await audit(me.id, "create", table, rowId, maskSecrets(values));
     }
   } catch (e) {
     return { error: dbError(e) };
@@ -82,63 +74,33 @@ export async function saveRow(table: string, id: string | null, _prev: FormState
 
 export async function deleteRow(table: string, id: string) {
   const me = await requireSuperAdmin();
-  if (!isTableKey(table)) return;
+  if (!isTableKey(table) || "readOnly" in TABLES[table]) return;
   if (table === "users" && id === me.id) return;
   const t = TABLES[table].table as PgTable;
   const [before] = await db.select().from(t).where(eq(idCol(table), id));
   if (!before) redirect(`/super/data/${table}`);
   await db.delete(t).where(eq(idCol(table), id));
-  await audit(me.id, "delete", table, id, maskSecrets(before as Record<string, unknown>), (before as Record<string, unknown>).schoolId);
+  await audit(me.id, "delete", table, id, maskSecrets(before as Record<string, unknown>));
   redirect(`/super/data/${table}?deleted=1`);
 }
 
-/** New school plus its first school admin, in one step. */
-export async function createSchool(_prev: FormState, form: FormData): Promise<FormState> {
+/** Save one website text (site_content). An empty value restores the default. */
+export async function saveContent(key: string, _prev: FormState, form: FormData): Promise<FormState & { saved?: boolean }> {
   const me = await requireSuperAdmin();
-  const name = String(form.get("name") ?? "").trim();
-  const slug = String(form.get("slug") ?? "").trim().toLowerCase();
-  const adminEmail = String(form.get("adminEmail") ?? "").trim().toLowerCase();
-  const adminName = String(form.get("adminName") ?? "").trim() || "প্রধান শিক্ষক";
-  const password = String(form.get("adminPassword") ?? "");
-  if (!name) return { error: "স্কুলের নাম দিন।" };
-  if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(slug)) return { error: "স্লাগ শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা ও - দিয়ে (২–৪১ অক্ষর)।" };
-  if (!adminEmail.includes("@")) return { error: "অ্যাডমিনের সঠিক ইমেইল দিন।" };
-  if (password.length < MIN_PASSWORD_LENGTH) return { error: `পাসওয়ার্ড অন্তত ${MIN_PASSWORD_LENGTH} অক্ষরের হতে হবে।` };
-
-  let schoolId: string;
-  try {
-    schoolId = await db.transaction(async (tx) => {
-      const [taken] = await tx.select().from(schema.users).where(sql`lower(${schema.users.email}) = ${adminEmail}`);
-      if (taken) throw new Error("EMAIL_TAKEN");
-      const [school] = await tx.insert(schema.schools).values({ name, slug }).returning();
-      await tx.insert(schema.users).values({
-        schoolId: school.id,
-        email: adminEmail,
-        name: adminName,
-        role: "school_admin",
-        passwordHash: await hashPassword(password),
-      });
-      return school.id;
-    });
-  } catch (e) {
-    if ((e as Error).message === "EMAIL_TAKEN") return { error: "এই ইমেইলে আগেই অ্যাকাউন্ট আছে।" };
-    return { error: dbError(e) };
+  if (!Object.hasOwn(CONTENT_DEFAULTS, key)) return { error: "অজানা কী।" };
+  const value = String(form.get("value") ?? "").replace(/\r\n/g, "\n");
+  const description = CONTENT_DEFAULTS[key as keyof typeof CONTENT_DEFAULTS].description;
+  if (value.trim() === "") {
+    await db.delete(schema.siteContent).where(eq(schema.siteContent.key, key));
+  } else {
+    await db
+      .insert(schema.siteContent)
+      .values({ key, value, description })
+      .onConflictDoUpdate({ target: schema.siteContent.key, set: { value, updatedAt: new Date() } });
   }
-  await audit(me.id, "create", "schools", schoolId, { name, slug, adminEmail }, schoolId);
-  redirect(`/super/data/schools/${schoolId}?saved=1`);
-}
-
-/** Show the website or admin panel of a given school on this host (super admin only). */
-export async function previewSchool(slug: string, target: "/" | "/admin") {
-  await requireSuperAdmin();
-  (await cookies()).set(PREVIEW_COOKIE, slug, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" });
-  redirect(target);
-}
-
-export async function clearPreview() {
-  await requireSuperAdmin();
-  (await cookies()).delete(PREVIEW_COOKIE);
-  redirect("/super");
+  await audit(me.id, "update", "site_content", key, { value });
+  revalidatePath("/super/content");
+  return { saved: true };
 }
 
 function dbError(e: unknown): string {

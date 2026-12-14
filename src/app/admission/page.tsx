@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { AdmissionForm } from "@/components/admission/AdmissionForm";
 import { Container } from "@/components/site/Container";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { requireSchool } from "@/lib/tenant";
+import { getContent } from "@/lib/content";
+import { getSchool } from "@/lib/school";
+import { joinParts } from "@/lib/text";
 
 export const metadata: Metadata = { title: "অনলাইন ভর্তি ফর্ম" };
 
@@ -21,7 +23,7 @@ const REQUIRED_DOCS = [
 ];
 
 export default async function AdmissionPage() {
-  const SCHOOL = await requireSchool();
+  const [SCHOOL, t] = await Promise.all([getSchool(), getContent()]);
   return (
     <>
       <SiteHeader variant="minimal" />
@@ -54,7 +56,7 @@ export default async function AdmissionPage() {
             <div className="rounded-3xl bg-warn-soft p-5 text-[15px] leading-[1.7] text-warn-ink">
               <b>সাহায্য দরকার?</b>
               <br />
-              অফিস: {SCHOOL.phone} · সকাল ৯টা–বিকাল ৪টা
+              অফিস: {joinParts([SCHOOL.phone, t("admission.office_hours")])}
             </div>
           </aside>
         </Container>

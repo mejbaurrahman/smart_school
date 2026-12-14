@@ -11,31 +11,28 @@ import { PictureSlot } from "@/components/ui/PictureSlot";
 import { PORTAL_LINKS } from "@/lib/site";
 import Link from "next/link";
 import { latestNotices } from "@/lib/data/public";
-import { requireSchool } from "@/lib/tenant";
+import { getContent } from "@/lib/content";
 
 type Notice = Awaited<ReturnType<typeof latestNotices>>[number];
 
-const STATS = [
-  { value: "[সংখ্যা]+", label: "শিক্ষার্থী" },
-  { value: "[সংখ্যা]", label: "অভিজ্ঞ শিক্ষক" },
-  { value: "[হার]%", label: "SSC পাসের হার" },
-];
+type T = Awaited<ReturnType<typeof getContent>>;
 
-function Hero() {
+function Hero({ t }: { t: T }) {
+  const stats = ([1, 2, 3] as const).map((n) => ({ value: t(`home.stat${n}.value`), label: t(`home.stat${n}.label`) }));
+  const badge = t("home.hero.badge");
   return (
     <Container className="flex flex-wrap items-center gap-12 py-[72px]">
       <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-        <span className="self-start rounded-full bg-warn-soft px-3.5 py-1.5 text-sm font-semibold text-[#92400E]">
-          ২০২৭ শিক্ষাবর্ষে ভর্তি চলছে
-        </span>
+        {badge && (
+          <span className="self-start rounded-full bg-warn-soft px-3.5 py-1.5 text-sm font-semibold text-[#92400E]">{badge}</span>
+        )}
         <h1 className="text-[40px] font-extrabold leading-[1.15] sm:text-6xl">
-          শেখা হোক আনন্দের,
+          {t("home.hero.title1")}
           <br />
-          <span className="text-brand">পরিচালনা হোক স্মার্ট</span>
+          <span className="text-brand">{t("home.hero.title2")}</span>
         </h1>
         <p className="m-0 max-w-[540px] text-[19px] leading-[1.7] text-body">
-          ভর্তি থেকে ফলাফল, হাজিরা থেকে ফি — স্কুলের সব কাজ এক প্ল্যাটফর্মে। অভিভাবক মোবাইল অ্যাপেই দেখবেন
-          সন্তানের প্রতিদিনের অগ্রগতি।
+          {t("home.hero.text")}
         </p>
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/admission" size="lg">
@@ -46,7 +43,7 @@ function Hero() {
           </ButtonLink>
         </div>
         <dl className="m-0 flex flex-wrap gap-8 pt-2">
-          {STATS.map((s) => (
+          {stats.map((s) => (
             <div key={s.label} className="flex flex-col-reverse">
               <dt className="text-[15px] text-muted">{s.label}</dt>
               <dd className="m-0 font-display text-[30px] font-extrabold">{s.value}</dd>
@@ -181,13 +178,12 @@ function AppBand() {
 }
 
 export default async function HomePage() {
-  const school = await requireSchool();
-  const notices = await latestNotices(school.id);
+  const [notices, t] = await Promise.all([latestNotices(), getContent()]);
   return (
     <>
       <SiteHeader variant="home" />
       <main>
-        <Hero />
+        <Hero t={t} />
         <NoticeTicker notices={notices} />
         <Features />
         <Container id="classes" className="scroll-mt-6 py-16">

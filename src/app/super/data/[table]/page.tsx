@@ -4,16 +4,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminPageHeader, Callout, Panel, Table, Th } from "@/components/admin/ui";
-import { SchoolFilter } from "@/components/super/SchoolFilter";
 import { ButtonLink } from "@/components/ui/Button";
-import { db, schema } from "@/db";
+import { db } from "@/db";
 import { toBn } from "@/lib/bn";
-import { gridWhere, hasSchoolColumn } from "@/lib/super/query";
+import { gridWhere } from "@/lib/super/query";
 import { fieldsOf, isTableKey, TABLES, toInput } from "@/lib/super/tables";
 
 const PAGE = 50;
 
-type Props = { params: Promise<{ table: string }>; searchParams: Promise<{ school?: string; q?: string; page?: string; deleted?: string }> };
+type Props = { params: Promise<{ table: string }>; searchParams: Promise<{ q?: string; page?: string; deleted?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { table } = await params;
@@ -23,15 +22,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TableGrid({ params, searchParams }: Props) {
   const { table } = await params;
   if (!isTableKey(table)) notFound();
-  const { school, q, page: pageStr, deleted } = await searchParams;
+  const { q, page: pageStr, deleted } = await searchParams;
   const page = Math.max(1, Number(pageStr) || 1);
   const meta = TABLES[table];
   const t = meta.table as PgTable;
   const cols = getTableColumns(t) as Record<string, PgColumn>;
   const fields = fieldsOf(table).filter((f) => f.key !== "passwordHash");
-  const where = gridWhere(table, school, q?.trim() || undefined);
+  const where = gridWhere(table, q?.trim() || undefined);
 
-  const [rows, total, schools] = await Promise.all([
+  const [rows, total] = await Promise.all([
     db
       .select()
       .from(t)
@@ -40,13 +39,10 @@ export default async function TableGrid({ params, searchParams }: Props) {
       .limit(PAGE)
       .offset((page - 1) * PAGE),
     db.$count(t, where),
-    db.select({ id: schema.schools.id, name: schema.schools.name }).from(schema.schools),
   ]);
-  const schoolName = new Map(schools.map((s) => [s.id, s.name]));
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const qs = (p: number) => {
     const u = new URLSearchParams();
-    if (school) u.set("school", school);
     if (q) u.set("q", q);
     u.set("page", String(p));
     return `?${u}`;
@@ -64,7 +60,7 @@ export default async function TableGrid({ params, searchParams }: Props) {
         }
         actions={
           !readOnly && (
-            <ButtonLink href={`/super/data/${table}/new${school ? `?school=${school}` : ""}`} size="sm">
+            <ButtonLink href={`/super/data/${table}/new`} size="sm">
               + নতুন সারি
             </ButtonLink>
           )
@@ -74,9 +70,7 @@ export default async function TableGrid({ params, searchParams }: Props) {
       {"note" in meta && meta.note && <Callout tone="warn">{meta.note}</Callout>}
 
       <div className="flex flex-wrap items-end gap-4">
-        {hasSchoolColumn(table) && <SchoolFilter schools={schools} value={school} />}
         <form className="flex gap-2" role="search">
-          {school && <input type="hidden" name="school" value={school} />}
           <input
             name="q"
             defaultValue={q}
@@ -117,8 +111,6 @@ export default async function TableGrid({ params, searchParams }: Props) {
                           <Link href={`/super/data/${table}/${r.id}`} className="font-semibold">
                             {text.slice(0, 8)}…
                           </Link>
-                        ) : f.key === "schoolId" && typeof r[f.key] === "string" ? (
-                          schoolName.get(r[f.key] as string) ?? short
                         ) : (
                           short || <span className="text-muted">—</span>
                         )}

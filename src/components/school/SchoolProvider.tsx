@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { PublicSchool } from "@/lib/tenant-types";
+import type { PublicSchool } from "@/lib/school-types";
 
 const Ctx = createContext<PublicSchool | null>(null);
 

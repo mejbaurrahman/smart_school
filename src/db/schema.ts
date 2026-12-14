@@ -1,6 +1,5 @@
 /**
- * Database schema. Every school-owned table carries `school_id`, so one database
- * serves many schools; queries must always filter by the current school.
+ * Database schema. One installation (one database, one domain) serves one school.
  */
 import { sql } from "drizzle-orm";
 import {
@@ -19,20 +18,13 @@ import {
 
 const id = () => uuid("id").primaryKey().defaultRandom();
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
-const schoolRef = () =>
-  uuid("school_id")
-    .notNull()
-    .references(() => schools.id, { onDelete: "cascade" });
 
 export const roleEnum = pgEnum("role", ["super_admin", "school_admin", "teacher", "staff", "guardian"]);
 export const attendanceStatusEnum = pgEnum("attendance_status", ["present", "absent", "late", "leave"]);
 
-export const schools = pgTable("schools", {
+/** The school this installation belongs to. Exactly one row. */
+export const schoolProfile = pgTable("school_profile", {
   id: id(),
-  /** Short code used in subdomains, e.g. `smart` → smart.example.com */
-  slug: text("slug").notNull().unique(),
-  /** Optional custom domain, e.g. `www.myschool.edu.bd` */
-  domain: text("domain").unique(),
   name: text("name").notNull(),
   nameEn: text("name_en"),
   tagline: text("tagline").notNull().default("১ম – ১০ম শ্রেণি"),
@@ -44,19 +36,24 @@ export const schools = pgTable("schools", {
   area: text("area"),
   logoUrl: text("logo_url"),
   brandColor: text("brand_color").notNull().default("#4F46E5"),
-  /** Inactive schools' websites and portals are switched off. */
-  active: boolean("active").notNull().default(true),
   /** Free-form settings (feature switches, fee rules, SMS sender, …). */
   settings: jsonb("settings").notNull().default({}),
   createdAt: createdAt(),
+});
+
+/** Editable website text, looked up by key (e.g. `home.hero.title`). */
+export const siteContent = pgTable("site_content", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull().default(""),
+  /** Where the text appears, shown to the editor. */
+  description: text("description"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const users = pgTable(
   "users",
   {
     id: id(),
-    /** Null only for super admins, who work across all schools. */
-    schoolId: uuid("school_id").references(() => schools.id, { onDelete: "cascade" }),
     email: text("email").notNull(),
     name: text("name").notNull(),
     phone: text("phone"),
@@ -83,7 +80,6 @@ export const students = pgTable(
   "students",
   {
     id: id(),
-    schoolId: schoolRef(),
     studentCode: text("student_code").notNull(),
     name: text("name").notNull(),
     nameEn: text("name_en"),
@@ -101,14 +97,13 @@ export const students = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
-    uniqueIndex("students_code_unique").on(t.schoolId, t.studentCode),
-    index("students_class_idx").on(t.schoolId, t.classLevel, t.section),
+    uniqueIndex("students_code_unique").on(t.studentCode),
+    index("students_class_idx").on(t.classLevel, t.section),
   ],
 );
 
 export const staff = pgTable("staff", {
   id: id(),
-  schoolId: schoolRef(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   designation: text("designation").notNull(),
@@ -124,7 +119,6 @@ export const staff = pgTable("staff", {
 
 export const committeeMembers = pgTable("committee_members", {
   id: id(),
-  schoolId: schoolRef(),
   name: text("name").notNull(),
   role: text("role").notNull(),
   phone: text("phone"),
@@ -135,7 +129,6 @@ export const committeeMembers = pgTable("committee_members", {
 
 export const notices = pgTable("notices", {
   id: id(),
-  schoolId: schoolRef(),
   title: text("title").notNull(),
   body: text("body"),
   category: text("category"),
@@ -146,7 +139,6 @@ export const notices = pgTable("notices", {
 
 export const feeInvoices = pgTable("fee_invoices", {
   id: id(),
-  schoolId: schoolRef(),
   studentId: uuid("student_id")
     .notNull()
     .references(() => students.id, { onDelete: "cascade" }),
@@ -163,7 +155,6 @@ export const feeInvoices = pgTable("fee_invoices", {
 
 export const exams = pgTable("exams", {
   id: id(),
-  schoolId: schoolRef(),
   name: text("name").notNull(),
   year: integer("year").notNull(),
   startsOn: date("starts_on"),
@@ -176,7 +167,6 @@ export const marks = pgTable(
   "marks",
   {
     id: id(),
-    schoolId: schoolRef(),
     examId: uuid("exam_id")
       .notNull()
       .references(() => exams.id, { onDelete: "cascade" }),
@@ -196,7 +186,6 @@ export const attendance = pgTable(
   "attendance",
   {
     id: id(),
-    schoolId: schoolRef(),
     studentId: uuid("student_id").references(() => students.id, { onDelete: "cascade" }),
     staffId: uuid("staff_id").references(() => staff.id, { onDelete: "cascade" }),
     day: date("day").notNull(),
@@ -206,12 +195,11 @@ export const attendance = pgTable(
     device: text("device"),
     createdAt: createdAt(),
   },
-  (t) => [index("attendance_day_idx").on(t.schoolId, t.day)],
+  (t) => [index("attendance_day_idx").on(t.day)],
 );
 
 export const complaints = pgTable("complaints", {
   id: id(),
-  schoolId: schoolRef(),
   target: text("target").notNull(),
   aboutName: text("about_name"),
   aboutStudentId: uuid("about_student_id").references(() => students.id, { onDelete: "set null" }),
@@ -226,7 +214,6 @@ export const complaints = pgTable("complaints", {
 
 export const admissionApplications = pgTable("admission_applications", {
   id: id(),
-  schoolId: schoolRef(),
   studentName: text("student_name").notNull(),
   classLevel: integer("class_level").notNull(),
   guardianName: text("guardian_name"),
@@ -239,7 +226,6 @@ export const admissionApplications = pgTable("admission_applications", {
 /** Every change made through the super-admin data editor is recorded here. */
 export const auditLog = pgTable("audit_log", {
   id: id(),
-  schoolId: uuid("school_id"),
   userId: uuid("user_id"),
   action: text("action").notNull(),
   tableName: text("table_name").notNull(),
@@ -248,6 +234,6 @@ export const auditLog = pgTable("audit_log", {
   createdAt: createdAt(),
 });
 
-export type School = typeof schools.$inferSelect;
+export type School = typeof schoolProfile.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Role = (typeof roleEnum.enumValues)[number];

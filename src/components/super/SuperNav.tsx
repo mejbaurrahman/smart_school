@@ -7,13 +7,14 @@ import { logout } from "@/lib/actions/auth";
 import { cn } from "@/lib/cn";
 
 const MENU: { href: string; label: string; icon: IconName }[] = [
-  { href: "/super", label: "স্কুলসমূহ", icon: "graduation" },
+  { href: "/super", label: "ওভারভিউ", icon: "graduation" },
+  { href: "/super/content", label: "ওয়েবসাইটের লেখা", icon: "document" },
   { href: "/super/data", label: "সব ডেটা টেবিল", icon: "dashboard" },
   { href: "/super/data/users", label: "ব্যবহারকারী", icon: "users" },
-  { href: "/super/data/audit_log", label: "অডিট লগ", icon: "document" },
+  { href: "/super/data/audit_log", label: "অডিট লগ", icon: "book" },
 ];
 
-export function SuperNav({ userName, previewing }: { userName: string; previewing?: string | null }) {
+export function SuperNav({ userName }: { userName: string }) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/super" ? pathname === href : href === "/super/data" ? pathname === href : pathname.startsWith(href);
@@ -25,7 +26,7 @@ export function SuperNav({ userName, previewing }: { userName: string; previewin
         </span>
         <span>
           <span className="block font-display text-[19px] font-extrabold text-white">সুপার অ্যাডমিন</span>
-          <span className="block text-xs">সব স্কুলের নিয়ন্ত্রণ</span>
+          <span className="block text-xs">সব ডেটার নিয়ন্ত্রণ</span>
         </span>
       </div>
       {MENU.map((m) => {
@@ -46,7 +47,12 @@ export function SuperNav({ userName, previewing }: { userName: string; previewin
         );
       })}
       <div className="mt-auto flex flex-col gap-2 border-t border-dark-line px-2 pt-4 text-sm">
-        {previewing && <span className="text-accent">প্রিভিউ: {previewing}</span>}
+        <Link href="/admin" className="text-on-dark underline hover:text-white">
+          স্কুলের অ্যাডমিন প্যানেল
+        </Link>
+        <Link href="/" className="text-on-dark underline hover:text-white">
+          ওয়েবসাইট দেখুন
+        </Link>
         <span className="text-white">{userName}</span>
         <form action={logout}>
           <button type="submit" className="text-on-dark underline hover:text-white">

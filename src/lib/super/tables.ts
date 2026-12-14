@@ -5,7 +5,7 @@ import * as s from "@/db/schema";
 
 /** Tables the super admin can browse and edit, keyed by their SQL name. */
 export const TABLES = {
-  schools: { table: s.schools, label: "স্কুল", note: "মুছলে স্কুলের সব ডেটা মুছে যাবে" },
+  school_profile: { table: s.schoolProfile, label: "স্কুলের তথ্য", note: "একটি মাত্র সারি থাকবে — ওয়েবসাইটের নাম, ঠিকানা, রং এখান থেকে আসে" },
   users: { table: s.users, label: "ব্যবহারকারী" },
   students: { table: s.students, label: "শিক্ষার্থী" },
   staff: { table: s.staff, label: "শিক্ষক ও স্টাফ" },
