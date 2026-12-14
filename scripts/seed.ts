@@ -8,6 +8,7 @@
  * Without SUPERADMIN_PASSWORD a random one is generated and printed once.
  * Safe to run again: existing rows are left alone.
  */
+import { describeDatabase } from "./load-env";
 import { randomBytes } from "node:crypto";
 import { count, sql } from "drizzle-orm";
 import { connect } from "../src/db/connect";
@@ -31,6 +32,7 @@ async function isEmpty(table: typeof s.students | typeof s.notices | typeof s.co
 }
 
 async function main() {
+  console.log(`Database: ${describeDatabase()}`);
   await ensureUser(process.env.SUPERADMIN_EMAIL ?? "superadmin@example.com", "সুপার অ্যাডমিন", "super_admin", process.env.SUPERADMIN_PASSWORD);
 
   if (await isEmpty(s.schoolProfile)) {
@@ -127,6 +129,6 @@ function finish() {
 }
 
 main().catch((e) => {
-  console.error(e);
+  console.error(e?.cause ?? e);
   process.exit(1);
 });

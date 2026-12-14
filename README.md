@@ -28,6 +28,9 @@ Then sign in at `/login` as the super admin, fill in the school profile and webs
 school's admin, teacher and guardian accounts. To try the app with sample students, notices and demo logins,
 run `npm run db:seed -- --demo` instead.
 
+`db:migrate` and `db:seed` read `.env` and print which database they are writing to. Check it shows your
+database host, not "built-in database"; otherwise `DATABASE_URL` is missing from `.env`.
+
 Without `DATABASE_URL` the app uses an embedded Postgres in `.data/pglite`, which suits one development server
 only; production needs a Postgres server.
 
