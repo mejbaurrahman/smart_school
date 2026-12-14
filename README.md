@@ -35,7 +35,8 @@ only; production needs a Postgres server.
 
 - `super_admin`: the person who installs and runs the system; full control of all data in `/super`, and can also
   open every portal.
-- `school_admin`, `staff`: the school's management system (`/admin`) and the gate kiosk (`/kiosk`).
+- `school_admin`, `staff`: the school's management system (`/admin`) and the gate kiosk (`/kiosk`). They cannot
+  change the school profile or website text; only the super admin can.
 - `teacher`: the teacher app (`/teacher`). `guardian`: the parent app (`/app`).
 
 ## Super admin (`/super`)
