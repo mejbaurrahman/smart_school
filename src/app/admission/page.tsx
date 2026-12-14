@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdmissionForm } from "@/components/admission/AdmissionForm";
 import { Container } from "@/components/site/Container";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { SCHOOL } from "@/lib/site";
+import { requireSchool } from "@/lib/tenant";
 
 export const metadata: Metadata = { title: "অনলাইন ভর্তি ফর্ম" };
 
@@ -20,7 +20,8 @@ const REQUIRED_DOCS = [
   "অভিভাবকের জাতীয় পরিচয়পত্র",
 ];
 
-export default function AdmissionPage() {
+export default async function AdmissionPage() {
+  const SCHOOL = await requireSchool();
   return (
     <>
       <SiteHeader variant="minimal" />

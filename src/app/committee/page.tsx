@@ -7,22 +7,20 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { Card } from "@/components/ui/Card";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { PictureSlot } from "@/components/ui/PictureSlot";
+import { committee } from "@/lib/data/public";
+import { requireSchool } from "@/lib/tenant";
 
 export const metadata: Metadata = { title: "শিক্ষক ও পরিচালনা কমিটি" };
 
-const COMMITTEE: { role: string; color: string }[] = [
-  { role: "সভাপতি", color: "#4F46E5" },
-  { role: "সদস্য সচিব (প্রধান শিক্ষক)", color: "#0F766E" },
-  { role: "অভিভাবক সদস্য", color: "#B45309" },
-  { role: "অভিভাবক সদস্য", color: "#B45309" },
-  { role: "অভিভাবক সদস্য", color: "#B45309" },
-  { role: "অভিভাবক সদস্য", color: "#B45309" },
-  { role: "সংরক্ষিত মহিলা অভিভাবক সদস্য", color: "#BE185D" },
-  { role: "শিক্ষক প্রতিনিধি", color: "#0369A1" },
-  { role: "শিক্ষক প্রতিনিধি", color: "#0369A1" },
-  { role: "সংরক্ষিত মহিলা শিক্ষক প্রতিনিধি", color: "#BE185D" },
-  { role: "দাতা সদস্য", color: "#6D28D9" },
-];
+/** Badge colour by committee role. */
+function roleColor(role: string) {
+  if (role.includes("মহিলা")) return "#BE185D";
+  if (role.startsWith("সভাপতি")) return "#4F46E5";
+  if (role.includes("প্রধান শিক্ষক")) return "#0F766E";
+  if (role.includes("অভিভাবক")) return "#B45309";
+  if (role.includes("শিক্ষক")) return "#0369A1";
+  return "#6D28D9";
+}
 
 function PresidentMessage() {
   return (
@@ -72,7 +70,7 @@ function HeadTeacherMessage() {
   );
 }
 
-function ManagingCommittee() {
+function ManagingCommittee({ members }: { members: Awaited<ReturnType<typeof committee>> }) {
   return (
     <section className="flex flex-col gap-6">
       <div>
@@ -81,15 +79,16 @@ function ManagingCommittee() {
         <p className="mb-0 mt-1.5 text-muted">মেয়াদ: [শুরু] – [শেষ]</p>
       </div>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4 p-0">
-        {COMMITTEE.map((m, i) => (
-          <li key={i} className="flex items-center gap-3.5 rounded-[20px] border border-line bg-white p-[18px]">
+        {members.length === 0 && <li className="text-muted">কমিটির তথ্য এখনো যোগ করা হয়নি।</li>}
+        {members.map((m) => (
+          <li key={m.id} className="flex items-center gap-3.5 rounded-[20px] border border-line bg-white p-[18px]">
             <PictureSlot label="ছবি" className="size-16 rounded-[18px] text-[11px]" />
             <div className="min-w-0">
-              <div className="text-[17px] font-bold">[নাম]</div>
-              <div className="text-sm font-semibold" style={{ color: m.color }}>
+              <div className="text-[17px] font-bold">{m.name}</div>
+              <div className="text-sm font-semibold" style={{ color: roleColor(m.role) }}>
                 {m.role}
               </div>
-              <div className="text-[13px] text-muted">[পেশা / মোবাইল]</div>
+              {m.phone && <div className="text-[13px] text-muted">{m.phone}</div>}
             </div>
           </li>
         ))}
@@ -98,7 +97,9 @@ function ManagingCommittee() {
   );
 }
 
-export default function CommitteePage() {
+export default async function CommitteePage() {
+  const school = await requireSchool();
+  const members = await committee(school.id);
   return (
     <>
       <SiteHeader active="/committee" />
@@ -109,7 +110,7 @@ export default function CommitteePage() {
         <Container className="flex flex-col gap-14 pb-14 pt-14">
           <PresidentMessage />
           <HeadTeacherMessage />
-          <ManagingCommittee />
+          <ManagingCommittee members={members} />
           <TeacherDirectory />
         </Container>
       </main>

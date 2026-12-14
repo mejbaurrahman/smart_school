@@ -1,8 +1,13 @@
+"use client";
+
 import Link from "next/link";
-import { PORTAL_LINKS, SCHOOL } from "@/lib/site";
+import { PORTAL_LINKS } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
+import { joinParts } from "@/lib/text";
 import { Container } from "./Container";
 
 function FullFooter() {
+  const SCHOOL = useSchool();
   return (
     <footer className="border-t border-line bg-white">
       <Container className="flex flex-wrap justify-between gap-10 py-12 text-[15px] text-muted">
@@ -10,7 +15,7 @@ function FullFooter() {
           <div className="font-display text-[22px] font-extrabold text-ink">{SCHOOL.name}</div>
           <p className="leading-relaxed">
             {SCHOOL.address}
-            <br />
+            {SCHOOL.address && SCHOOL.area && <br />}
             {SCHOOL.area}
           </p>
         </div>
@@ -34,15 +39,15 @@ function FullFooter() {
 }
 
 function CompactFooter() {
+  const SCHOOL = useSchool();
   return (
     <footer className="mt-6 bg-ink text-on-dark">
       <Container className="flex flex-wrap justify-between gap-6 py-8 text-[15px]">
         <span>
-          <b className="font-display text-white">{SCHOOL.name}</b> · {SCHOOL.address}
+          <b className="font-display text-white">{SCHOOL.name}</b>
+          {SCHOOL.address && ` · ${SCHOOL.address}`}
         </span>
-        <span>
-          ফোন: {SCHOOL.phone} · ইমেইল: {SCHOOL.email}
-        </span>
+        <span>{joinParts([SCHOOL.phone && `ফোন: ${SCHOOL.phone}`, SCHOOL.email && `ইমেইল: ${SCHOOL.email}`])}</span>
       </Container>
     </footer>
   );

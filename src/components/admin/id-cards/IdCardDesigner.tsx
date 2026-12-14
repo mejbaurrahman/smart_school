@@ -6,7 +6,7 @@ import { SelectField, TextField } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { PictureSlot } from "@/components/ui/PictureSlot";
 import { QrCode } from "@/components/ui/QrCode";
-import { SCHOOL } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
 
 const SWATCHES = [
   { color: "#4F46E5", name: "নীল" },
@@ -29,6 +29,7 @@ const STUDENT = {
 const card = "flex h-[516px] w-[324px] flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_16px_40px_rgba(16,25,53,.16)]";
 
 export function IdCardDesigner() {
+  const SCHOOL = useSchool();
   const [swatch, setSwatch] = useState(0);
   const accent = SWATCHES[swatch].color;
 

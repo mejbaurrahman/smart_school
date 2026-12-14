@@ -15,14 +15,3 @@ export const PORTAL_LINKS = {
   teacher: "/teacher",
   parentApp: "/app",
 } as const;
-
-export const SCHOOL = {
-  name: "স্মার্ট স্কুল",
-  tagline: "১ম – ১০ম শ্রেণি",
-  eiin: "[নম্বর]",
-  established: "[সাল]",
-  phone: "[০১XXXXXXXXX]",
-  email: "[info@school.edu.bd]",
-  address: "[স্কুলের ঠিকানা]",
-  area: "[উপজেলা, জেলা]",
-} as const;

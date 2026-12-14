@@ -1,42 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FEE_STATUS, STUDENTS, findStudent } from "@/components/admin/sample-data";
+import { FEE_STATUS } from "@/components/admin/sample-data";
 import { ProfileTabs } from "@/components/admin/students/ProfileTabs";
 import { AdminPageHeader, Badge, Panel, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
+import { CLASS_LABELS } from "@/components/home/data";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { PictureSlot } from "@/components/ui/PictureSlot";
-import { toBn } from "@/lib/bn";
+import { requireSchoolUser } from "@/lib/auth/scope";
+import { formatTaka, toBn } from "@/lib/bn";
+import { getStudent } from "@/lib/data/students";
 
-export function generateStaticParams() {
-  return STUDENTS.map((s) => ({ id: s.id }));
+type Props = { params: Promise<{ id: string }> };
+
+async function load(params: Props["params"]) {
+  const { school } = await requireSchoolUser(["school_admin", "staff"], "/admin/students");
+  return getStudent(school.id, decodeURIComponent((await params).id));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const s = findStudent((await params).id);
-  return { title: s ? s.name : "শিক্ষার্থীর প্রোফাইল" };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const r = await load(params);
+  return { title: r ? r.student.name : "শিক্ষার্থীর প্রোফাইল" };
 }
 
-const FEE_HISTORY = [
-  { month: "ডিসেম্বর ২০২৬", amount: "৳ ২,৩০০", method: "বিকাশ" },
-  { month: "নভেম্বর ২০২৬", amount: "৳ ১,৫০০", method: "বিকাশ" },
-  { month: "অক্টোবর ২০২৬", amount: "৳ ১,৫০০", method: "নগদ" },
-  { month: "সেপ্টেম্বর ২০২৬", amount: "৳ ২,১০০", method: "নগদ" },
-];
+const fmtDate = (d: string | Date | null) =>
+  d ? toBn(new Date(d).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" }).replace(/\//g, "-")) : "—";
 
-export default async function StudentProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const s = findStudent((await params).id);
-  if (!s) notFound();
+export default async function StudentProfilePage({ params }: Props) {
+  const r = await load(params);
+  if (!r) notFound();
+  const { student: st, invoices, due, attendance } = r;
+  const s = { ...st, cls: CLASS_LABELS[st.classLevel - 1] ?? toBn(st.classLevel), roll: st.roll === null ? "—" : toBn(st.roll) };
 
   const details: [string, string][] = [
-    ["শিক্ষার্থী আইডি", toBn(s.id)],
-    ["জন্ম তারিখ", "১৪ মার্চ ২০১৪"],
-    ["রক্তের গ্রুপ", "B+"],
-    ["পিতা", "[নাম]"],
-    ["মাতা", "[নাম]"],
-    ["অভিভাবকের মোবাইল", s.guardianPhone],
-    ["ঠিকানা", "মিরপুর ১০, ঢাকা"],
-    ["স্কুল বাস", "বাস ০৩ · মিরপুর রুট"],
+    ["শিক্ষার্থী আইডি", toBn(st.studentCode)],
+    ["জন্ম তারিখ", fmtDate(st.dateOfBirth)],
+    ["লিঙ্গ", st.gender ?? "—"],
+    ["অভিভাবক", st.guardianName ?? "—"],
+    ["অভিভাবকের মোবাইল", st.guardianPhone ?? "—"],
+    ["ঠিকানা", st.address ?? "—"],
   ];
 
   return (
@@ -65,7 +67,7 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
                 {s.cls} শ্রেণি · শাখা {s.section} · রোল {s.roll}
               </div>
               <div className="mt-1.5">
-                <Badge tone="success">নিয়মিত</Badge>
+                {st.status === "active" ? <Badge tone="success">নিয়মিত</Badge> : <Badge tone="neutral">{st.status}</Badge>}
               </div>
             </div>
           </div>
@@ -80,13 +82,13 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
         </Panel>
         <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-5">
           <StatGrid min={160}>
-            <StatCard label="এ বছরের উপস্থিতি" value={`${toBn(s.attendance)}%`} />
+            <StatCard label="উপস্থিতি" value={attendance === null ? "—" : `${toBn(attendance)}%`} />
             <StatCard label="বার্ষিক GPA" value="৫.০০" />
             <StatCard label="শ্রেণিতে অবস্থান" value="২য়" />
             <StatCard
               label="বকেয়া ফি"
-              value={s.fee === "paid" ? "৳ ০" : "৳ ১,৫০০"}
-              valueClassName={s.fee === "paid" ? "text-success" : "text-[#B91C1C]"}
+              value={formatTaka(due)}
+              valueClassName={due === 0 ? "text-success" : "text-[#B91C1C]"}
             />
           </StatGrid>
           <Panel>
@@ -97,23 +99,35 @@ export default async function StudentProfilePage({ params }: { params: Promise<{
             <Table minWidth={480}>
               <thead>
                 <tr>
-                  <Th className="w-[34%]">মাস</Th>
+                  <Th className="w-[34%]">বিবরণ</Th>
                   <Th className="w-[22%] text-right">পরিমাণ</Th>
                   <Th className="w-[20%]">মাধ্যম</Th>
                   <Th className="w-[24%]">অবস্থা</Th>
                 </tr>
               </thead>
               <tbody>
-                {FEE_HISTORY.map((f) => (
-                  <tr key={f.month}>
-                    <th scope="row" className="font-semibold">{f.month}</th>
-                    <td className="text-right!">{f.amount}</td>
-                    <td>{f.method}</td>
-                    <td>
-                      <Badge tone={FEE_STATUS.paid.tone}>{FEE_STATUS.paid.label}</Badge>
+                {invoices.map((f) => {
+                  const status = f.paidAmount >= f.amount ? "paid" : f.paidAmount > 0 ? "partial" : "due";
+                  return (
+                    <tr key={f.id}>
+                      <th scope="row" className="font-semibold">
+                        {f.title}
+                      </th>
+                      <td className="text-right!">{formatTaka(f.amount)}</td>
+                      <td>{f.method ?? "—"}</td>
+                      <td>
+                        <Badge tone={FEE_STATUS[status].tone}>{FEE_STATUS[status].label}</Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {invoices.length === 0 && (
+                  <tr>
+                    <td colSpan={4} className="text-muted">
+                      কোনো ফি রেকর্ড নেই
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </Table>
           </Panel>

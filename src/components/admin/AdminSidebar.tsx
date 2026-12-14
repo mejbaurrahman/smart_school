@@ -4,14 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
-import { SCHOOL } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
+import { logout } from "@/lib/actions/auth";
 import { ADMIN_MENU } from "./nav";
 
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({ userName, isSuper }: { userName: string; isSuper: boolean }) {
+  const SCHOOL = useSchool();
   const pathname = usePathname();
   return (
     <nav
@@ -45,6 +47,19 @@ export function AdminSidebar() {
           </span>
         );
       })}
+      <div className="mt-auto flex flex-col gap-2 border-t border-dark-line px-2 pt-4 text-sm">
+        <span className="text-white">{userName}</span>
+        {isSuper && (
+          <Link href="/super" className="text-on-dark underline hover:text-white">
+            সুপার অ্যাডমিন প্যানেল
+          </Link>
+        )}
+        <form action={logout}>
+          <button type="submit" className="text-on-dark underline hover:text-white">
+            লগআউট
+          </button>
+        </form>
+      </div>
     </nav>
   );
 }

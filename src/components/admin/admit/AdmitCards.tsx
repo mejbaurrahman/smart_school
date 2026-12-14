@@ -9,7 +9,8 @@ import { SwitchTrack } from "@/components/ui/Switch";
 import { CLASS_LABELS } from "@/components/home/data";
 import { toBn } from "@/lib/bn";
 import { cn } from "@/lib/cn";
-import { SCHOOL } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
+import { joinParts } from "@/lib/text";
 import { STUDENTS } from "../sample-data";
 
 const EXAMS = [
@@ -21,6 +22,7 @@ const EXAMS = [
 ];
 
 export function AdmitCards() {
+  const SCHOOL = useSchool();
   const [holdOnDues, setHoldOnDues] = useState(true);
   const [selected, setSelected] = useState("SS-2022-0418");
   const student = STUDENTS.find((s) => s.id === selected)!;
@@ -89,7 +91,7 @@ export function AdmitCards() {
             <div className="flex-1">
               <div className="font-display text-2xl font-extrabold">{SCHOOL.name}</div>
               <div className="text-[13px] text-muted">
-                {SCHOOL.address} · EIIN: {SCHOOL.eiin}
+                {joinParts([SCHOOL.address, SCHOOL.eiin && `EIIN: ${SCHOOL.eiin}`])}
               </div>
             </div>
             <div className="text-right">

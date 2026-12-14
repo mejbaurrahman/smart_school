@@ -1,5 +1,5 @@
 import { ClassPicker } from "@/components/home/ClassPicker";
-import { FEATURES, NOTICES } from "@/components/home/data";
+import { FEATURES } from "@/components/home/data";
 import { ResultLookup } from "@/components/home/ResultLookup";
 import { Container } from "@/components/site/Container";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -10,6 +10,10 @@ import { Icon } from "@/components/ui/Icon";
 import { PictureSlot } from "@/components/ui/PictureSlot";
 import { PORTAL_LINKS } from "@/lib/site";
 import Link from "next/link";
+import { latestNotices } from "@/lib/data/public";
+import { requireSchool } from "@/lib/tenant";
+
+type Notice = Awaited<ReturnType<typeof latestNotices>>[number];
 
 const STATS = [
   { value: "[সংখ্যা]+", label: "শিক্ষার্থী" },
@@ -70,13 +74,14 @@ function Hero() {
   );
 }
 
-function NoticeTicker() {
+function NoticeTicker({ notices }: { notices: Notice[] }) {
+  if (notices.length === 0) return null;
   return (
     <div className="bg-ink text-white">
       <Container className="flex items-center gap-4 overflow-hidden py-3.5">
         <span className="shrink-0 rounded-lg bg-accent px-3 py-1 font-bold text-ink">সর্বশেষ</span>
         <span className="whitespace-nowrap">
-          বার্ষিক পরীক্ষার ফলাফল প্রকাশিত হয়েছে · ২০২৭ সালের ভর্তি ফরম বিতরণ শুরু · শীতকালীন ছুটির নোটিশ দেখুন
+          {notices.map((n) => n.title).join(" · ")}
         </span>
       </Container>
     </div>
@@ -111,7 +116,7 @@ function Features() {
   );
 }
 
-function ResultAndNotices() {
+function ResultAndNotices({ notices }: { notices: Notice[] }) {
   return (
     <Container className="flex flex-wrap gap-6 pb-[72px]">
       <section
@@ -133,8 +138,9 @@ function ResultAndNotices() {
           </Link>
         </div>
         <ul className="m-0 list-none p-0">
-          {NOTICES.map((n) => (
-            <li key={n.title} className="flex items-center gap-4 border-b border-divider py-3">
+          {notices.length === 0 && <li className="py-3 text-muted">এখনো কোনো নোটিশ নেই।</li>}
+          {notices.map((n) => (
+            <li key={n.id} className="flex items-center gap-4 border-b border-divider py-3">
               <div className="w-14 shrink-0 rounded-xl bg-canvas py-2 text-center">
                 <div className="font-display text-[22px] font-extrabold leading-none">{n.day}</div>
                 <div className="text-xs text-muted">{n.month}</div>
@@ -174,18 +180,20 @@ function AppBand() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const school = await requireSchool();
+  const notices = await latestNotices(school.id);
   return (
     <>
       <SiteHeader variant="home" />
       <main>
         <Hero />
-        <NoticeTicker />
+        <NoticeTicker notices={notices} />
         <Features />
         <Container id="classes" className="scroll-mt-6 py-16">
           <ClassPicker />
         </Container>
-        <ResultAndNotices />
+        <ResultAndNotices notices={notices} />
         <AppBand />
       </main>
       <SiteFooter variant="full" />

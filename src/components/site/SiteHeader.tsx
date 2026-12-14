@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { NAV_LINKS, PORTAL_LINKS, SCHOOL } from "@/lib/site";
+import { joinParts } from "@/lib/text";
+import { NAV_LINKS } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
 import { Container } from "./Container";
 import { Logo } from "./Logo";
 
@@ -18,15 +22,12 @@ const HOME_LINKS: readonly NavLink[] = [
 ];
 
 function TopBar() {
+  const SCHOOL = useSchool();
   return (
     <div className="bg-ink text-sm text-on-dark">
       <Container className="flex flex-wrap justify-between gap-2 py-2">
-        <span>
-          EIIN: {SCHOOL.eiin} · স্থাপিত: {SCHOOL.established}
-        </span>
-        <span>
-          ফোন: {SCHOOL.phone} · ইমেইল: {SCHOOL.email}
-        </span>
+        <span>{joinParts([SCHOOL.eiin && `EIIN: ${SCHOOL.eiin}`, SCHOOL.established && `স্থাপিত: ${SCHOOL.established}`])}</span>
+        <span>{joinParts([SCHOOL.phone && `ফোন: ${SCHOOL.phone}`, SCHOOL.email && `ইমেইল: ${SCHOOL.email}`])}</span>
       </Container>
     </div>
   );
@@ -80,7 +81,7 @@ export function SiteHeader({
             ))}
           </nav>
           <div className="flex gap-3">
-            <ButtonLink href={PORTAL_LINKS.admin} variant="outline">
+            <ButtonLink href="/login" variant="outline">
               লগইন
             </ButtonLink>
             {variant === "home" && <ButtonLink href="/admission">ভর্তি আবেদন</ButtonLink>}

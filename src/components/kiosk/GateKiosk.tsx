@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { toBn } from "@/lib/bn";
-import { SCHOOL } from "@/lib/site";
+import { useSchool } from "@/components/school/SchoolProvider";
 
 // Sample scans cycled by the demo button.
 const SCANS = [
@@ -14,6 +14,7 @@ const SCANS = [
 ];
 
 export function GateKiosk() {
+  const SCHOOL = useSchool();
   const [i, setI] = useState(-1);
   const r = i >= 0 ? SCANS[i] : null;
   const count = 612 + Math.max(0, Math.min(i + 1, 3));
