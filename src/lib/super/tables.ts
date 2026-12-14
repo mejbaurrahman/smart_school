@@ -12,6 +12,8 @@ export const TABLES = {
   committee_members: { table: s.committeeMembers, label: "পরিচালনা কমিটি" },
   notices: { table: s.notices, label: "নোটিশ" },
   fee_invoices: { table: s.feeInvoices, label: "ফি / ইনভয়েস" },
+  fee_payments: { table: s.feePayments, label: "ফি আদায় (রসিদ)" },
+  fee_rates: { table: s.feeRates, label: "ফি কাঠামো" },
   exams: { table: s.exams, label: "পরীক্ষা" },
   marks: { table: s.marks, label: "নম্বর" },
   attendance: { table: s.attendance, label: "হাজিরা" },

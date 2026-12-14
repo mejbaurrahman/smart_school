@@ -132,6 +132,10 @@ export const notices = pgTable("notices", {
   title: text("title").notNull(),
   body: text("body"),
   category: text("category"),
+  /** Who it is for, e.g. "all", "guardians", "teachers", "class:7". */
+  audience: text("audience").notNull().default("all"),
+  /** Requested channels: "website", "app", "sms". */
+  channels: jsonb("channels").$type<string[]>().notNull().default(["website"]),
   pinned: boolean("pinned").notNull().default(false),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
@@ -150,6 +154,31 @@ export const feeInvoices = pgTable("fee_invoices", {
   paidAt: timestamp("paid_at", { withTimezone: true }),
   method: text("method"),
   receiptNo: text("receipt_no"),
+  createdAt: createdAt(),
+});
+
+/** Money received; each payment is spread over the student's oldest unpaid invoices. */
+export const feePayments = pgTable("fee_payments", {
+  id: id(),
+  studentId: uuid("student_id")
+    .notNull()
+    .references(() => students.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  method: text("method").notNull(),
+  receiptNo: text("receipt_no").notNull().unique(),
+  receivedBy: uuid("received_by").references(() => users.id, { onDelete: "set null" }),
+  note: text("note"),
+  paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Standard fees by class range, shown in the fee structure and offered when raising bills. */
+export const feeRates = pgTable("fee_rates", {
+  id: id(),
+  title: text("title").notNull(),
+  classFrom: integer("class_from").notNull(),
+  classTo: integer("class_to").notNull(),
+  amount: integer("amount").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -195,7 +224,11 @@ export const attendance = pgTable(
     device: text("device"),
     createdAt: createdAt(),
   },
-  (t) => [index("attendance_day_idx").on(t.day)],
+  (t) => [
+    index("attendance_day_idx").on(t.day),
+    uniqueIndex("attendance_student_day").on(t.studentId, t.day),
+    uniqueIndex("attendance_staff_day").on(t.staffId, t.day),
+  ],
 );
 
 export const complaints = pgTable("complaints", {

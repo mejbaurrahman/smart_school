@@ -79,8 +79,17 @@ only; production needs a Postgres server.
 
 Values in `[square brackets]` are seed placeholders; replace them in the super admin panel.
 
-What reads from the database so far: school details and colour on every screen, website text, homepage
-notices, the managing committee, the admin student list and student profiles, and logins for every portal. The other admin
-screens, the parent and teacher apps and the kiosk still show sample data (marked নমুনা ডেটা) and are being
-connected screen by screen; their data can already be entered through the raw data editor.
+What reads from and saves to the database so far:
+
+- school details and colour on every screen, website text, homepage notices, the managing committee, and logins for every portal;
+- **students**: add, edit, change status; list and profiles; new students get the next `SS-YYYY-####` ID;
+- **notices**: publish now or at a set time, to the website and/or the parent app, for everyone, guardians, teachers,
+  students with dues or one class; pin and delete. SMS is shown but not connected;
+- **fees**: create a bill for a class (or all), take payment at the counter (the oldest bill is paid first, a numbered
+  receipt is printed), dues list, this month's collection and fee structure (`fee_rates`, edited in the raw data editor);
+- **attendance**: class roll call for any past day, today's counts, fingerprint entries and the staff table. The gate
+  fingerprint device itself still needs connecting; when it writes to the `attendance` table its entries appear here.
+
+The dashboard, exams, routine, library, ID and admit cards, complaints inbox, the parent and teacher apps and the
+kiosk still show sample data (marked নমুনা ডেটা); their data can already be entered through the raw data editor.
 Not built yet: messaging, and the admin teachers & staff, transport and settings sections (greyed out).

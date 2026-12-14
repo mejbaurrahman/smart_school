@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, desc } from "drizzle-orm";
+import { and, asc, desc, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toBn } from "@/lib/bn";
 
@@ -10,6 +10,7 @@ export async function latestNotices(limit = 4) {
   const rows = await db
     .select()
     .from(schema.notices)
+    .where(and(lte(schema.notices.publishedAt, new Date()), sql`${schema.notices.channels} ? 'website'`))
     .orderBy(desc(schema.notices.pinned), desc(schema.notices.publishedAt))
     .limit(limit);
   return rows.map((n) => {

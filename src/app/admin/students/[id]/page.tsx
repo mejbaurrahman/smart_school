@@ -3,15 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FEE_STATUS } from "@/components/admin/sample-data";
 import { ProfileTabs } from "@/components/admin/students/ProfileTabs";
-import { AdminPageHeader, Badge, Panel, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
+import { AdminPageHeader, Badge, Callout, Panel, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
 import { CLASS_LABELS } from "@/components/home/data";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import { PictureSlot } from "@/components/ui/PictureSlot";
 import { requireRole } from "@/lib/auth/session";
 import { formatTaka, toBn } from "@/lib/bn";
 import { getStudent } from "@/lib/data/students";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ saved?: string }> };
 
 async function load(params: Props["params"]) {
   await requireRole(["school_admin", "staff"], "/admin/students");
@@ -26,8 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const fmtDate = (d: string | Date | null) =>
   d ? toBn(new Date(d).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" }).replace(/\//g, "-")) : "—";
 
-export default async function StudentProfilePage({ params }: Props) {
+export default async function StudentProfilePage({ params, searchParams }: Props) {
   const r = await load(params);
+  const saved = (await searchParams)?.saved;
   if (!r) notFound();
   const { student: st, invoices, due, attendance } = r;
   const s = { ...st, cls: CLASS_LABELS[st.classLevel - 1] ?? toBn(st.classLevel), roll: st.roll === null ? "—" : toBn(st.roll) };
@@ -52,11 +53,14 @@ export default async function StudentProfilePage({ params }: Props) {
         }
         actions={
           <>
-            <Button size="sm" variant="outline">অভিভাবককে মেসেজ</Button>
+            <ButtonLink size="sm" variant="outline" href={`/admin/students/${encodeURIComponent(st.studentCode)}/edit`}>
+              তথ্য সম্পাদনা
+            </ButtonLink>
             <ButtonLink size="sm" href="/admin/id-cards">আইডি কার্ড প্রিন্ট</ButtonLink>
           </>
         }
       />
+      {saved && <Callout tone="success">তথ্য সংরক্ষিত হয়েছে।</Callout>}
       <div className="flex flex-wrap items-start gap-5">
         <Panel className="flex flex-[1_1_320px] flex-col gap-3.5">
           <div className="flex items-center gap-4">
@@ -67,7 +71,7 @@ export default async function StudentProfilePage({ params }: Props) {
                 {s.cls} শ্রেণি · শাখা {s.section} · রোল {s.roll}
               </div>
               <div className="mt-1.5">
-                {st.status === "active" ? <Badge tone="success">নিয়মিত</Badge> : <Badge tone="neutral">{st.status}</Badge>}
+                {st.status === "active" ? <Badge tone="success">নিয়মিত</Badge> : <Badge tone="neutral">{st.status === "left" ? "স্কুল ছেড়েছে" : st.status === "graduated" ? "উত্তীর্ণ" : st.status}</Badge>}
               </div>
             </div>
           </div>

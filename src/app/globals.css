@@ -48,3 +48,19 @@
     @apply cursor-pointer;
   }
 }
+
+/* Printing a fee receipt prints only the receipt. */
+@media print {
+  body:has(#receipt) * {
+    visibility: hidden;
+  }
+  #receipt,
+  #receipt * {
+    visibility: visible;
+  }
+  #receipt {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 80mm;
+  }
+}

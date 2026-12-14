@@ -25,7 +25,7 @@ async function ensureUser(email: string, name: string, role: s.Role, password?: 
   console.log(`• created ${role}: ${email}${password ? "" : `  password: ${pw}`}`);
 }
 
-async function isEmpty(table: Parameters<typeof db.select>[0] extends never ? never : s.School extends never ? never : typeof s.students | typeof s.notices | typeof s.committeeMembers | typeof s.schoolProfile) {
+async function isEmpty(table: typeof s.students | typeof s.notices | typeof s.committeeMembers | typeof s.schoolProfile | typeof s.feeRates) {
   const [{ n }] = await db.select({ n: count() }).from(table);
   return n === 0;
 }
@@ -80,6 +80,15 @@ async function main() {
       })),
     );
     console.log("• added sample students and fees");
+  }
+
+  if (await isEmpty(s.feeRates)) {
+    await db.insert(s.feeRates).values([
+      { title: "মাসিক বেতন", classFrom: 1, classTo: 5, amount: 1000, sortOrder: 1 },
+      { title: "মাসিক বেতন", classFrom: 6, classTo: 8, amount: 1500, sortOrder: 2 },
+      { title: "মাসিক বেতন", classFrom: 9, classTo: 10, amount: 1800, sortOrder: 3 },
+    ]);
+    console.log("• added sample fee rates");
   }
 
   if (await isEmpty(s.notices)) {

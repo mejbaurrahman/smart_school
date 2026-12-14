@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { StudentTable } from "@/components/admin/students/StudentTable";
 import { AdminPageHeader, StatCard, StatGrid } from "@/components/admin/ui";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { requireRole } from "@/lib/auth/session";
 import { toBn } from "@/lib/bn";
 import { listStudents } from "@/lib/data/students";
@@ -24,9 +24,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             <Button size="sm" variant="outline" disabled title="শিগগিরই আসছে">
               এক্সেল এক্সপোর্ট
             </Button>
-            <Button size="sm" disabled title="শিগগিরই আসছে">
+            <ButtonLink size="sm" href="/admin/students/new">
               + নতুন শিক্ষার্থী
-            </Button>
+            </ButtonLink>
           </>
         }
       />
