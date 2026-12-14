@@ -41,3 +41,36 @@ export const COMPLAINT_RULES: Record<
     personHint: "স্টাফ / পরিবহন / অবকাঠামো / অন্যান্য",
   },
 };
+
+/** Staff roles that may be granted access to complaints. */
+export type ViewerRole = "president" | "head" | "cmt" | "guardian" | "teacher";
+
+export const ROLE_LABELS: Record<Exclude<ViewerRole, "teacher">, string> = {
+  president: "সভাপতি",
+  head: "প্রধান শিক্ষক",
+  cmt: "অভিযোগ ব্যবস্থাপনা শিক্ষক",
+  guardian: "সংশ্লিষ্ট অভিভাবক",
+};
+
+/** Which roles may open a complaint, by whom it is against. Teachers never can. */
+export const COMPLAINT_ACCESS: Record<ComplaintTarget, ViewerRole[]> = {
+  teacher: ["president", "head"],
+  head: ["president"],
+  student: ["president", "head", "cmt", "guardian"],
+  other: ["president", "head"],
+};
+
+/**
+ * Access check. A guardian sees only complaints about their own child;
+ * nobody sees a complaint about themselves (enforced by the target rules).
+ */
+export function canViewComplaint(
+  role: ViewerRole,
+  complaint: { target: ComplaintTarget; guardianOf?: string },
+  viewer?: { childId?: string },
+): boolean {
+  if (role === "guardian") {
+    return complaint.target === "student" && !!viewer?.childId && complaint.guardianOf === viewer.childId;
+  }
+  return COMPLAINT_ACCESS[complaint.target].includes(role);
+}

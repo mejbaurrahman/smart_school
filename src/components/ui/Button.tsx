@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "outline" | "dark" | "accent" | "white" | "ghost-dark";
-type Size = "md" | "lg";
+type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand text-white hover:bg-brand-strong hover:text-white",
@@ -15,6 +15,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
+  sm: "min-h-[46px] px-[18px] rounded-xl text-[15px]",
   md: "min-h-12 px-[18px] rounded-xl text-[15px]",
   lg: "min-h-14 px-[26px] rounded-[14px] text-[17px]",
 };
