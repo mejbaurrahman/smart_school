@@ -116,7 +116,7 @@ export const staff = pgTable("staff", {
   /** Shown as a filter on the website: প্রশাসন, বিজ্ঞান, ভাষা, মানবিক … */
   department: text("department"),
   qualification: text("qualification"),
-  /** ID used on the ID card and by the gate device, e.g. T-001. */
+  /** ID used on the ID card and by the gate device, e.g. T3311260001. */
   staffCode: text("staff_code").unique(),
   kind: text("kind").notNull().default("teacher"),
   phone: text("phone"),

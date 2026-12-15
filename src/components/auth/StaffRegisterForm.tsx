@@ -11,7 +11,7 @@ export function StaffRegisterForm() {
   if (state.ok) return <FormMessage state={state} />;
   return (
     <form action={action} className="flex flex-col gap-4">
-      <TextField label="শিক্ষক / স্টাফ আইডি" name="code" placeholder="T-001" autoComplete="off" required />
+      <TextField label="শিক্ষক / স্টাফ আইডি" name="code" placeholder="T3311260001" autoComplete="off" required />
       <TextField label="মোবাইল নম্বর (স্কুলে দেওয়া)" name="phone" type="tel" inputMode="tel" autoComplete="username" placeholder="০১XXXXXXXXX" required />
       <TextField label="পাসওয়ার্ড (অন্তত ৮ অক্ষর)" name="password" type="password" autoComplete="new-password" minLength={8} required />
       <TextField label="পাসওয়ার্ড আবার" name="again" type="password" autoComplete="new-password" required />

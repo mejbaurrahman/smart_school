@@ -51,7 +51,14 @@ export function StaffForm({ v, subjects }: { v: StaffValues; subjects: string[] 
         <TextField compact label="শিক্ষাগত যোগ্যতা" name="qualification" defaultValue={v.qualification} />
         <TextField compact label="মোবাইল (এটাই লগইন আইডি)" name="phone" type="tel" defaultValue={v.phone} placeholder="০১XXXXXXXXX" />
         <TextField compact label="ইমেইল" name="email" type="email" defaultValue={v.email} />
-        <TextField compact label="আইডি (আইডি কার্ড ও গেট ডিভাইস)" name="staffCode" defaultValue={v.staffCode} placeholder={v.id ? "" : "খালি রাখলে নিজে থেকে তৈরি হবে"} />
+        <TextField
+          compact
+          label="আইডি (নিজে থেকে তৈরি হয়; আইডি কার্ড ও গেট ডিভাইসে)"
+          value={v.staffCode}
+          placeholder="সংরক্ষণ করলে তৈরি হবে, যেমন T3311260001"
+          readOnly
+          className="[&_input]:bg-canvas"
+        />
         <TextField compact label="তালিকায় ক্রম" name="sortOrder" defaultValue={v.sortOrder} inputMode="numeric" />
         {v.id && (
           <label className="flex items-center gap-2 text-[15px] font-semibold">

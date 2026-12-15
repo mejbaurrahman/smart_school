@@ -21,7 +21,7 @@ export function FeePayment({ numbers, lateNote }: { numbers: PayNumbers; lateNot
     <>
       <Card className="flex flex-[999_1_560px] flex-col gap-[22px]">
         <form action={lookup} className="flex flex-wrap items-end gap-3">
-          <TextField label="শিক্ষার্থী আইডি" name="code" placeholder="SS-2026-0001" required defaultValue={st?.code} className="flex-[1_1_260px]" />
+          <TextField label="শিক্ষার্থী আইডি" name="code" placeholder="S3311260001" required defaultValue={st?.code} className="flex-[1_1_260px]" />
           <TextField label="অভিভাবকের মোবাইল" name="phone" placeholder="01XXXXXXXXX" inputMode="tel" required defaultValue={st?.phone} className="flex-[1_1_200px]" />
           <Button type="submit" variant="dark" className="h-[50px] px-[22px]" disabled={looking}>
             {looking ? "খোঁজা হচ্ছে…" : "বকেয়া দেখুন"}

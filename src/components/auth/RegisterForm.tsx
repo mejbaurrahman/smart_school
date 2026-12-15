@@ -9,7 +9,7 @@ export function RegisterForm() {
   const [state, action, pending] = useActionState<RegisterState, FormData>(register, {});
   return (
     <form action={action} className="flex flex-col gap-4">
-      <TextField label="শিক্ষার্থী আইডি" name="code" placeholder="SS-2026-0001" autoComplete="off" required />
+      <TextField label="শিক্ষার্থী আইডি" name="code" placeholder="S3311260001" autoComplete="off" required />
       <TextField label="অভিভাবকের মোবাইল নম্বর (স্কুলে দেওয়া)" name="phone" type="tel" inputMode="tel" autoComplete="username" placeholder="০১XXXXXXXXX" required />
       <TextField label="আপনার নাম" name="name" autoComplete="name" required />
       <TextField label="পাসওয়ার্ড (অন্তত ৮ অক্ষর)" name="password" type="password" autoComplete="new-password" minLength={8} required />

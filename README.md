@@ -50,7 +50,7 @@ and +880 also work). Five wrong passwords lock that number for 10 minutes. Anyon
   mobile on that student's record, their name and a password. Both must match the record, and the number must not
   already have a login; otherwise ask the office.
 - Teacher and staff self-registration: the school admin first adds the person at `/admin/staff` with their mobile
-  number (this gives them a staff ID such as T-001). They then register at `/register?as=teacher` with that ID, the
+  number (this gives them a staff ID such as T3311260001). They then register at `/register?as=teacher` with that ID, the
   same mobile and a password of their choice. The login stays pending (it cannot sign in) until the school admin
   approves or rejects it on `/admin/staff/<id>`; the staff list shows who is waiting. Run `npm run db:migrate`
   after pulling this change (adds `users.pending`).
@@ -88,6 +88,11 @@ Don't use `--demo` on a real school's database.
 
 - **School profile**: name, English name, tagline, EIIN, year established, phone, email, address, logo and brand
   colour, used across the website, portals, ID cards and admit cards.
+- **Student and staff IDs** are generated when the record is first saved and cannot be edited:
+  `S` (student) or `T` (teacher/staff) + the school's EIIN + the last two digits of the year + a 4-digit serial,
+  e.g. EIIN 3311 in 2026 gives `S3311260000`, `S3311260001`, … and `T3311260000`, …. The serial restarts at
+  `0000` each year. The super admin must enter the EIIN in the school profile first; until then adding a student
+  or staff member shows an error. IDs made before this change (e.g. `SS-2026-0001`, `T-001`) keep working.
 - **Website text** (`/super/content`): homepage headline and figures, president's and head teacher's messages,
   committee term, admission office hours. New editable texts are added in `src/lib/content-defaults.ts`.
 - **Raw data editor** (`/super/data`): browse, search, add, edit and delete rows in every table. Forms are built
@@ -133,7 +138,7 @@ Every screen reads from and saves to the database. Highlights:
   `/admin/fees`, which creates the receipt.
 - **Attendance**: teacher roll call (app) or office roll call (admin); gate scans from the kiosk (`/kiosk`, type
   or scan the ID) or from hardware via `POST /api/device/scan` (header `X-Device-Key: $DEVICE_KEY`, body
-  `{"code": "SS-2026-0001", "device": "মেইন গেট"}`; staff use their `T-###` code). First scan of the day is
+  `{"code": "S3311260001", "device": "মেইন গেট"}`; staff use their `T…` code). First scan of the day is
   entry (late after 8:00), a scan 30+ minutes later is exit.
 - **Exams**: create an exam, its routine and rooms; seat plan; teachers enter marks (locked once results are
   published); merit list; admit cards (held back for students with dues if chosen), published to the parent app;

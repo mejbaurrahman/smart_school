@@ -3,6 +3,7 @@
 import { eq, like, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
+import { CodeError, insertWithCode } from "@/lib/codes";
 import { getContent } from "@/lib/content";
 import { parseNumber } from "@/lib/dates";
 import { normalizePhone } from "@/lib/phone";
@@ -74,31 +75,29 @@ export async function reviewAdmission(id: string, decision: "accept" | "reject",
   }
   const section = String(form.get("section") ?? "").trim() || "ক";
   const d = app.data as Record<string, string>;
-  const year = new Date().getFullYear();
-  const prefix = `SS-${year}-`;
-  const [mx] = await db
-    .select({ max: sql<string | null>`max(${schema.students.studentCode})` })
-    .from(schema.students)
-    .where(like(schema.students.studentCode, `${prefix}%`));
-  const studentCode = `${prefix}${String(mx?.max ? Number(mx.max.slice(prefix.length)) + 1 : 1).padStart(4, "0")}`;
-  const [st] = await db
-    .insert(schema.students)
-    .values({
-      studentCode,
-      name: app.studentName,
-      nameEn: d.nameEn || null,
-      classLevel: app.classLevel,
-      section,
-      gender: d.gender || null,
-      dateOfBirth: d.dateOfBirth || null,
-      guardianName: app.guardianName,
-      guardianPhone: app.guardianPhone,
-      address: d.address || null,
-    })
-    .returning();
+  let studentCode: string;
+  try {
+    ({ code: studentCode } = await insertWithCode("S", (code) =>
+      db.insert(schema.students).values({
+        studentCode: code,
+        name: app.studentName,
+        nameEn: d.nameEn || null,
+        classLevel: app.classLevel,
+        section,
+        gender: d.gender || null,
+        dateOfBirth: d.dateOfBirth || null,
+        guardianName: app.guardianName,
+        guardianPhone: app.guardianPhone,
+        address: d.address || null,
+      }),
+    ));
+  } catch (e) {
+    if (e instanceof CodeError) return { error: e.message };
+    throw e;
+  }
   await db.update(schema.admissionApplications).set({ status: "accepted" }).where(eq(schema.admissionApplications.id, id));
   await logAction(me.id, "accept", "admission_applications", id, { studentCode });
   revalidatePath("/admin/admissions");
   revalidatePath("/admin/students");
-  return { ok: `ভর্তি হয়েছে — শিক্ষার্থী আইডি ${st.studentCode}। রোল ও অভিভাবকের লগইন শিক্ষার্থীর পাতা থেকে দিন।` };
+  return { ok: `ভর্তি হয়েছে — শিক্ষার্থী আইডি ${studentCode}। রোল ও অভিভাবকের লগইন শিক্ষার্থীর পাতা থেকে দিন।` };
 }

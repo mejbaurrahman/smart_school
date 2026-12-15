@@ -7,7 +7,7 @@ import { recordScan } from "@/lib/gate";
  *
  *   POST /api/device/scan
  *   X-Device-Key: <DEVICE_KEY from .env>
- *   {"code": "SS-2026-0001", "device": "মেইন গেট"}
+ *   {"code": "S3311260001", "device": "মেইন গেট"}
  *
  * The device must map its own fingerprint/card IDs to the student ID or staff code.
  */

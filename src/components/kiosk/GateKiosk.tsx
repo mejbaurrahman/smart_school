@@ -135,7 +135,7 @@ export function GateKiosk({ initialCount, lateAfter }: { initialCount: number; l
             name="code"
             autoFocus
             autoComplete="off"
-            placeholder="SS-2026-0001 বা T-001"
+            placeholder="S3311260001 বা T3311260001"
             className="h-[52px] min-w-0 flex-1 rounded-[14px] border border-[#3B4468] bg-[#1E2A55] px-4 font-mono text-lg text-white placeholder:text-[#7C86B0] focus:border-[#C7D2FE] focus:outline-none"
           />
           <button

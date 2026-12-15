@@ -1,27 +1,17 @@
 "use server";
 
-import { and, eq, like, ne, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
+import { CodeError, insertWithCode } from "@/lib/codes";
 import { normalizePhone } from "@/lib/phone";
-import { parseNumber, todayISO } from "@/lib/dates";
+import { parseNumber } from "@/lib/dates";
 import { logAction, requireStaff } from "./guard";
 
 export type StudentFormState = { error?: string };
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => str(f, k) || null;
-
-/** Next free code like SS-2026-0001 for the current year. */
-async function nextCode(): Promise<string> {
-  const prefix = `SS-${todayISO().slice(0, 4)}-`;
-  const [row] = await db
-    .select({ max: sql<string | null>`max(${schema.students.studentCode})` })
-    .from(schema.students)
-    .where(like(schema.students.studentCode, `${prefix}%`));
-  const n = row?.max ? Number(row.max.slice(prefix.length)) + 1 : 1;
-  return prefix + String(Number.isFinite(n) ? n : 1).padStart(4, "0");
-}
 
 /** Create (id = null) or update a student. */
 export async function saveStudent(id: string | null, _prev: StudentFormState, form: FormData): Promise<StudentFormState> {
@@ -40,20 +30,9 @@ export async function saveStudent(id: string | null, _prev: StudentFormState, fo
   const guardianPhone = phoneRaw ? normalizePhone(phoneRaw) : null;
   if (phoneRaw && !guardianPhone) return { error: "অভিভাবকের মোবাইল নম্বর সঠিক নয় (০১ দিয়ে শুরু, ১১ সংখ্যা)।" };
 
-  let code = str(form, "studentCode").toUpperCase();
-  if (!code) code = id ? "" : await nextCode();
-  if (id && !code) return { error: "শিক্ষার্থী আইডি খালি রাখা যাবে না।" };
-
-  const [dup] = await db
-    .select({ id: schema.students.id })
-    .from(schema.students)
-    .where(id ? and(eq(schema.students.studentCode, code), ne(schema.students.id, id)) : eq(schema.students.studentCode, code));
-  if (dup) return { error: `আইডি ${code} আগেই অন্য শিক্ষার্থীর আছে।` };
-
   const values = {
     name,
     nameEn: opt(form, "nameEn"),
-    studentCode: code,
     classLevel,
     section: str(form, "section") || "ক",
     roll,
@@ -65,12 +44,25 @@ export async function saveStudent(id: string | null, _prev: StudentFormState, fo
     status: str(form, "status") || "active",
   };
 
+  // The student ID is generated once (see lib/codes.ts) and never edited.
+  let code: string;
   if (id) {
-    await db.update(schema.students).set(values).where(eq(schema.students.id, id));
+    const [row] = await db.update(schema.students).set(values).where(eq(schema.students.id, id)).returning({ code: schema.students.studentCode });
+    if (!row) return { error: "শিক্ষার্থী পাওয়া যায়নি।" };
+    code = row.code;
     await logAction(user.id, "update", "students", id, values);
   } else {
-    const [row] = await db.insert(schema.students).values(values).returning({ id: schema.students.id });
-    await logAction(user.id, "create", "students", row.id, values);
+    try {
+      const made = await insertWithCode("S", async (studentCode) => {
+        const [row] = await db.insert(schema.students).values({ ...values, studentCode }).returning({ id: schema.students.id });
+        return row;
+      });
+      code = made.code;
+      await logAction(user.id, "create", "students", made.row.id, { ...values, studentCode: code });
+    } catch (e) {
+      if (e instanceof CodeError) return { error: e.message };
+      throw e;
+    }
   }
   redirect(`/admin/students/${encodeURIComponent(code)}?saved=1`);
 }

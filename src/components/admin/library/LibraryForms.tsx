@@ -15,7 +15,7 @@ export function IssueForm({ defaultDue }: { defaultDue: string }) {
   return (
     <form ref={ref} action={action} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
-        <TextField compact label="শিক্ষার্থী আইডি / আইডি কার্ড স্ক্যান" name="studentCode" placeholder="SS-2022-0418" required className="flex-[1_1_200px]" />
+        <TextField compact label="শিক্ষার্থী আইডি / আইডি কার্ড স্ক্যান" name="studentCode" placeholder="S3311260001" required className="flex-[1_1_200px]" />
         <TextField compact label="বইয়ের বারকোড" name="bookCode" placeholder="BK-000001" required className="flex-[1_1_200px]" />
         <TextField compact label="ফেরতের তারিখ" name="dueOn" type="date" defaultValue={defaultDue} className="flex-[0_1_170px]" />
         <Button size="sm" type="submit" className="px-5" disabled={pending}>

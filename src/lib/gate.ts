@@ -28,7 +28,7 @@ const normCode = (s: string) => s.trim().toUpperCase().replace(/[০-৯]/g, (d)
 
 /**
  * One scan at the gate (fingerprint device, QR/ID card reader or the kiosk keypad), by student ID
- * (SS-…) or staff code (T-…). First scan of the day records entry (late after LATE_AFTER); a later
+ * (S…) or staff code (T…), see lib/codes.ts. First scan of the day records entry (late after LATE_AFTER); a later
  * scan records exit.
  */
 export async function recordScan(rawCode: string, device: string): Promise<ScanResult> {

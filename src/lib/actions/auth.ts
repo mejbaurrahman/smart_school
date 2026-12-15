@@ -115,7 +115,7 @@ export async function registerStaff(_prev: StaffRegisterState, form: FormData): 
   const password = String(form.get("password") ?? "");
   const again = String(form.get("again") ?? "");
 
-  if (!code) return { error: "আপনার শিক্ষক/স্টাফ আইডি দিন (যেমন T-001)।" };
+  if (!code) return { error: "আপনার শিক্ষক/স্টাফ আইডি দিন (যেমন T3311260001)।" };
   if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (০১ দিয়ে শুরু, ১১ সংখ্যা)।" };
   if (password.length < MIN_PASSWORD_LENGTH) return { error: `পাসওয়ার্ড অন্তত ${MIN_PASSWORD_LENGTH} অক্ষরের হতে হবে।` };
   if (password !== again) return { error: "দুইবার একই পাসওয়ার্ড লিখুন।" };

@@ -25,7 +25,7 @@ export function IdCardDesigner({ student, session, classLink }: { student: IdCar
         <form className="flex items-end gap-2">
           <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold text-body">
             শিক্ষার্থী আইডি
-            <input name="code" defaultValue={student?.studentCode ?? ""} placeholder="SS-2026-0001" className="min-h-[42px] rounded-xl border border-line-strong px-3 font-normal" />
+            <input name="code" defaultValue={student?.studentCode ?? ""} placeholder="S3311260001" className="min-h-[42px] rounded-xl border border-line-strong px-3 font-normal" />
           </label>
           <Button type="submit" size="sm" variant="outline">
             খুঁজুন

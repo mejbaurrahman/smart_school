@@ -23,7 +23,7 @@ export function CounterPayment() {
     <Panel id="counter" className="flex flex-[1_1_320px] scroll-mt-6 flex-col gap-3.5">
       <h2 className="text-xl">কাউন্টারে ফি গ্রহণ</h2>
       <form action={lookup} className="flex items-end gap-2">
-        <TextField compact label="শিক্ষার্থী আইডি" name="code" required placeholder="SS-2026-0001" className="flex-1" />
+        <TextField compact label="শিক্ষার্থী আইডি" name="code" required placeholder="S3311260001" className="flex-1" />
         <Button type="submit" size="sm" variant="outline" disabled={looking}>
           খুঁজুন
         </Button>

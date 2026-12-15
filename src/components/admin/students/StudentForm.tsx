@@ -57,10 +57,11 @@ export function StudentForm({ v }: { v: StudentValues }) {
         <TextField compact label="রোল" name="roll" defaultValue={v.roll} inputMode="numeric" />
         <TextField
           compact
-          label="শিক্ষার্থী আইডি"
-          name="studentCode"
-          defaultValue={v.studentCode}
-          placeholder={v.id ? "" : "খালি রাখলে নিজে থেকে তৈরি হবে"}
+          label="শিক্ষার্থী আইডি (নিজে থেকে তৈরি হয়)"
+          value={v.studentCode}
+          placeholder="সংরক্ষণ করলে তৈরি হবে, যেমন S3311260001"
+          readOnly
+          className="[&_input]:bg-canvas"
         />
         <Select label="লিঙ্গ" name="gender" defaultValue={v.gender}>
           <option value="">—</option>
