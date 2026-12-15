@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { todayISO } from "@/lib/dates";
+import { normalizeEiin } from "@/lib/eiin";
 import { getSchool } from "@/lib/school";
 
 /**
@@ -19,9 +20,8 @@ export class CodeError extends Error {}
 
 /** The school's EIIN as Latin digits, or a CodeError telling the admin what to do. */
 async function eiin(): Promise<string> {
-  const raw = (await getSchool()).eiin ?? "";
-  const digits = raw.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).trim();
-  if (!/^\d+$/.test(digits)) {
+  const digits = normalizeEiin((await getSchool()).eiin);
+  if (!digits || digits === "invalid") {
     throw new CodeError("স্কুলের EIIN নম্বর দেওয়া নেই, তাই আইডি তৈরি করা যাচ্ছে না। সুপার অ্যাডমিনকে স্কুলের তথ্যে EIIN নম্বর দিতে বলুন।");
   }
   return digits;

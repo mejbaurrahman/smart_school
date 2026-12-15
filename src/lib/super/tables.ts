@@ -5,7 +5,7 @@ import * as s from "@/db/schema";
 
 /** Tables the super admin can browse and edit, keyed by their SQL name. */
 export const TABLES = {
-  school_profile: { table: s.schoolProfile, label: "স্কুলের তথ্য", note: "একটি মাত্র সারি থাকবে — ওয়েবসাইটের নাম, ঠিকানা, রং এখান থেকে আসে" },
+  school_profile: { table: s.schoolProfile, label: "স্কুলের তথ্য", note: "একটি মাত্র সারি থাকবে — ওয়েবসাইটের নাম, ঠিকানা, রং এখান থেকে আসে। EIIN (৪–৮ অঙ্কের সংখ্যা) দিয়ে শিক্ষার্থী ও শিক্ষকের আইডি তৈরি হয়; এটি না দিলে নতুন শিক্ষার্থী বা শিক্ষক যোগ করা যাবে না।" },
   users: { table: s.users, label: "ব্যবহারকারী" },
   students: { table: s.students, label: "শিক্ষার্থী" },
   staff: { table: s.staff, label: "শিক্ষক ও স্টাফ" },

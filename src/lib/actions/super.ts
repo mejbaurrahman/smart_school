@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { revalidatePath } from "next/cache";
+import { normalizeEiin } from "@/lib/eiin";
 import { normalizePhone } from "@/lib/phone";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -38,6 +39,13 @@ export async function saveRow(table: string, id: string | null, _prev: FormState
     }
   } catch (e) {
     return { error: (e as Error).message };
+  }
+
+  if (table === "school_profile" && values.eiin !== undefined) {
+    // New student and staff IDs are built from the EIIN (see lib/codes.ts).
+    const eiin = normalizeEiin(values.eiin);
+    if (eiin === "invalid") return { error: "EIIN শুধু সংখ্যা হবে, ৪ থেকে ৮ অঙ্কের (যেমন 123456)। জানা না থাকলে খালি রাখুন।" };
+    values.eiin = eiin;
   }
 
   if (table === "users") {

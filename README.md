@@ -91,7 +91,8 @@ Don't use `--demo` on a real school's database.
 - **Student and staff IDs** are generated when the record is first saved and cannot be edited:
   `S` (student) or `T` (teacher/staff) + the school's EIIN + the last two digits of the year + a 4-digit serial,
   e.g. EIIN 3311 in 2026 gives `S3311260000`, `S3311260001`, … and `T3311260000`, …. The serial restarts at
-  `0000` each year. The super admin must enter the EIIN in the school profile first; until then adding a student
+  `0000` each year. The super admin must enter the EIIN (4–8 digits; Bangla digits are converted) in the school
+  profile first; the seed leaves it empty, and until it is set adding a student
   or staff member shows an error. IDs made before this change (e.g. `SS-2026-0001`, `T-001`) keep working.
 - **Website text** (`/super/content`): homepage headline and figures, president's and head teacher's messages,
   committee term, admission office hours. New editable texts are added in `src/lib/content-defaults.ts`.

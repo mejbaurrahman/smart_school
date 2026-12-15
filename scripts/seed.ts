@@ -77,7 +77,7 @@ async function main() {
   if (await isEmpty(s.schoolProfile)) {
     await db.insert(s.schoolProfile).values({
       name: process.env.SCHOOL_NAME ?? "স্মার্ট স্কুল",
-      eiin: "[নম্বর]",
+      eiin: null, // set by the super admin; student and staff IDs need it (lib/codes.ts)
       established: "[সাল]",
       phone: "[০১XXXXXXXXX]",
       email: "[info@school.edu.bd]",
