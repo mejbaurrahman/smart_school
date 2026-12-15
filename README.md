@@ -46,6 +46,9 @@ and +880 also work). Five wrong passwords lock that number for 10 minutes. Anyon
 
 - Guardian logins: on a student's profile, "অভিভাবক লগইন" creates a login for the guardian mobile on record (or
   resets its password) and shows the new password once. All children with that guardian mobile appear in the app.
+- Guardian self-registration: at `/register` (linked from `/login`) a guardian enters a student ID, the guardian
+  mobile on that student's record, their name and a password. Both must match the record, and the number must not
+  already have a login; otherwise ask the office. Teachers and staff cannot self-register.
 - Teacher and staff logins: on `/admin/staff/<id>` (school admin only), the same way.
 
 ## Roles

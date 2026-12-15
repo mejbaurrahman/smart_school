@@ -1,9 +1,10 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
-import { verifyPassword } from "@/lib/auth/password";
+import { hashPassword, MIN_PASSWORD_LENGTH, verifyPassword } from "@/lib/auth/password";
+import { tooMany } from "@/lib/limits";
 import { createSession, destroySession, homeFor } from "@/lib/auth/session";
 import { normalizePhone } from "@/lib/phone";
 
@@ -41,6 +42,63 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
 
   await createSession(user.id);
   redirect(safeNext(form.get("next")) ?? homeFor(user.role));
+}
+
+export type RegisterState = { error?: string };
+
+const codeOf = (s: string) => s.trim().toUpperCase().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+
+/**
+ * Guardian self-registration. The student ID and the guardian mobile saved on that
+ * student must both match, so only a number the school already has on file can sign up.
+ * Teacher and staff logins are still issued by the school admin.
+ */
+export async function register(_prev: RegisterState, form: FormData): Promise<RegisterState> {
+  const code = codeOf(String(form.get("code") ?? ""));
+  const phone = normalizePhone(form.get("phone"));
+  const name = String(form.get("name") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  const again = String(form.get("again") ?? "");
+
+  if (!code) return { error: "শিক্ষার্থী আইডি দিন।" };
+  if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (০১ দিয়ে শুরু, ১১ সংখ্যা)।" };
+  if (!name) return { error: "আপনার নাম দিন।" };
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: `পাসওয়ার্ড অন্তত ${MIN_PASSWORD_LENGTH} অক্ষরের হতে হবে।` };
+  if (password !== again) return { error: "দুইবার একই পাসওয়ার্ড লিখুন।" };
+  if (tooMany(`register:${phone}`, 10) || tooMany(`register:${code}`, 10)) {
+    return { error: "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+  }
+
+  const [st] = await db
+    .select({ id: schema.students.id })
+    .from(schema.students)
+    .where(and(eq(schema.students.studentCode, code), eq(schema.students.guardianPhone, phone), eq(schema.students.status, "active")))
+    .limit(1);
+  if (!st) {
+    return { error: "এই শিক্ষার্থী আইডির সাথে এই মোবাইল নম্বর স্কুলের রেকর্ডে নেই। নম্বর ভুল হলে স্কুল অফিসে যোগাযোগ করুন।" };
+  }
+
+  const [existing] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone)).limit(1);
+  if (existing) {
+    return { error: "এই মোবাইল নম্বরে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন, পাসওয়ার্ড ভুলে গেলে স্কুল অফিসে যোগাযোগ করুন।" };
+  }
+
+  let userId: string;
+  try {
+    const [row] = await db
+      .insert(schema.users)
+      .values({ phone, name, role: "guardian", passwordHash: await hashPassword(password) })
+      .returning({ id: schema.users.id });
+    userId = row.id;
+  } catch {
+    // Unique index on phone: someone registered the same number a moment ago.
+    return { error: "এই মোবাইল নম্বরে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।" };
+  }
+  // Every child with this guardian number belongs to the same login.
+  await db.update(schema.students).set({ guardianUserId: userId }).where(eq(schema.students.guardianPhone, phone));
+
+  await createSession(userId);
+  redirect(homeFor("guardian"));
 }
 
 export async function logout() {

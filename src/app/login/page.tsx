@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Logo } from "@/components/site/Logo";
@@ -27,6 +28,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </p>
           )}
           <LoginForm next={next} />
+          <p className="text-center text-sm text-muted">
+            অভিভাবক, নতুন অ্যাকাউন্ট?{" "}
+            <Link href="/register" className="font-semibold text-brand-strong underline-offset-2 hover:underline">
+              রেজিস্টার করুন
+            </Link>
+          </p>
         </Card>
       </div>
     </main>
