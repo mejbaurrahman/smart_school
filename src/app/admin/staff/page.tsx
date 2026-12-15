@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { asc } from "drizzle-orm";
-import { AdminPageHeader, Badge, Panel, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
+import { asc, eq } from "drizzle-orm";
+import { AdminPageHeader, Badge, Callout, Panel, StatCard, StatGrid, Table, Th } from "@/components/admin/ui";
 import { ButtonLink } from "@/components/ui/Button";
 import { db, schema } from "@/db";
 import { requireStaffPage } from "@/lib/actions/guard";
@@ -12,8 +12,14 @@ export const metadata: Metadata = { title: "শিক্ষক ও স্টা�
 
 export default async function StaffListPage() {
   await requireStaffPage("/admin/staff");
-  const rows = await db.select().from(schema.staff).orderBy(asc(schema.staff.sortOrder), asc(schema.staff.name));
+  const [rows, pendingUsers] = await Promise.all([
+    db.select().from(schema.staff).orderBy(asc(schema.staff.sortOrder), asc(schema.staff.name)),
+    db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.pending, true)),
+  ]);
+  const pending = new Set(pendingUsers.map((u) => u.id));
+  const isPending = (r: (typeof rows)[number]) => !!r.userId && pending.has(r.userId);
   const active = rows.filter((r) => r.active);
+  const waiting = active.filter(isPending).length;
   return (
     <>
       <AdminPageHeader
@@ -24,8 +30,13 @@ export default async function StaffListPage() {
       <StatGrid>
         <StatCard label="শিক্ষক" value={toBn(active.filter((r) => r.kind === "teacher").length)} />
         <StatCard label="স্টাফ" value={toBn(active.filter((r) => r.kind !== "teacher").length)} />
-        <StatCard label="অ্যাপে লগইন আছে" value={toBn(active.filter((r) => r.userId).length)} />
+        <StatCard label="অ্যাপে লগইন আছে" value={toBn(active.filter((r) => r.userId && !isPending(r)).length)} />
       </StatGrid>
+      {waiting > 0 && (
+        <Callout tone="warn">
+          {toBn(waiting)} জন নিজে রেজিস্ট্রেশন করেছেন। নামের উপর ক্লিক করে অনুমোদন দিন বা বাতিল করুন।
+        </Callout>
+      )}
       <Panel>
         {rows.length === 0 ? (
           <p className="text-muted">এখনো কেউ যোগ করা হয়নি।</p>
@@ -53,7 +64,11 @@ export default async function StaffListPage() {
                   <td>{r.staffCode ?? "—"}</td>
                   <td>{r.phone ? toBn(formatPhone(r.phone)) : "—"}</td>
                   <td className="flex flex-wrap gap-1.5">
-                    {!r.active ? <Badge tone="neutral">কর্মরত নন</Badge> : r.userId ? <Badge tone="success">লগইন আছে</Badge> : <Badge tone="warn">লগইন নেই</Badge>}
+                    {!r.active ? (
+                      <Badge tone="neutral">কর্মরত নন</Badge>
+                    ) : isPending(r) ? (
+                      <Badge tone="warn">অনুমোদনের অপেক্ষায়</Badge>
+                    ) : r.userId ? <Badge tone="success">লগইন আছে</Badge> : <Badge tone="warn">লগইন নেই</Badge>}
                   </td>
                 </tr>
               ))}

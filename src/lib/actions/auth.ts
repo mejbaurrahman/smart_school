@@ -39,6 +39,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
     return { error: "মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।" };
   }
   failures.delete(phone);
+  if (user.pending) return { error: "আপনার রেজিস্ট্রেশন এখনো প্রধান শিক্ষকের অনুমোদনের অপেক্ষায় আছে। অনুমোদনের পর লগইন করতে পারবেন।" };
 
   await createSession(user.id);
   redirect(safeNext(form.get("next")) ?? homeFor(user.role));
@@ -99,6 +100,62 @@ export async function register(_prev: RegisterState, form: FormData): Promise<Re
 
   await createSession(userId);
   redirect(homeFor("guardian"));
+}
+
+export type StaffRegisterState = { error?: string; ok?: string };
+
+/**
+ * Teacher / staff self-registration. The staff ID and the mobile number on that staff
+ * record must both match. The login is created as pending and cannot sign in until
+ * the school admin approves it on the staff page, since staff IDs are easy to guess.
+ */
+export async function registerStaff(_prev: StaffRegisterState, form: FormData): Promise<StaffRegisterState> {
+  const code = codeOf(String(form.get("code") ?? ""));
+  const phone = normalizePhone(form.get("phone"));
+  const password = String(form.get("password") ?? "");
+  const again = String(form.get("again") ?? "");
+
+  if (!code) return { error: "আপনার শিক্ষক/স্টাফ আইডি দিন (যেমন T-001)।" };
+  if (!phone) return { error: "সঠিক মোবাইল নম্বর দিন (০১ দিয়ে শুরু, ১১ সংখ্যা)।" };
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: `পাসওয়ার্ড অন্তত ${MIN_PASSWORD_LENGTH} অক্ষরের হতে হবে।` };
+  if (password !== again) return { error: "দুইবার একই পাসওয়ার্ড লিখুন।" };
+  if (tooMany(`register:${phone}`, 10) || tooMany(`register-staff:${code}`, 10)) {
+    return { error: "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+  }
+
+  const [sf] = await db
+    .select()
+    .from(schema.staff)
+    .where(and(eq(schema.staff.staffCode, code), eq(schema.staff.phone, phone), eq(schema.staff.active, true)))
+    .limit(1);
+  if (!sf) {
+    return { error: "এই আইডির সাথে এই মোবাইল নম্বর স্কুলের রেকর্ডে নেই। প্রধান শিক্ষকের সাথে যোগাযোগ করুন।" };
+  }
+
+  const taken = "এই মোবাইল নম্বরে আগেই অ্যাকাউন্ট (বা অনুমোদনের অপেক্ষায় থাকা রেজিস্ট্রেশন) আছে। লগইন করুন বা প্রধান শিক্ষকের সাথে যোগাযোগ করুন।";
+  if (sf.userId) return { error: taken };
+  const [existing] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone)).limit(1);
+  if (existing) return { error: taken };
+
+  let userId: string;
+  try {
+    const [row] = await db
+      .insert(schema.users)
+      .values({
+        phone,
+        name: sf.name,
+        role: sf.kind === "teacher" ? "teacher" : "staff",
+        pending: true,
+        passwordHash: await hashPassword(password),
+      })
+      .returning({ id: schema.users.id });
+    userId = row.id;
+  } catch {
+    return { error: taken };
+  }
+  await db.update(schema.staff).set({ userId }).where(eq(schema.staff.id, sf.id));
+
+  return { ok: "রেজিস্ট্রেশন জমা হয়েছে। প্রধান শিক্ষক অনুমোদন দিলে এই মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।" };
 }
 
 export async function logout() {

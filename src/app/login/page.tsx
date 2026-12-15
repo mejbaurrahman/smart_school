@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
           <LoginForm next={next} />
           <p className="text-center text-sm text-muted">
-            অভিভাবক, নতুন অ্যাকাউন্ট?{" "}
+            নতুন অ্যাকাউন্ট?{" "}
             <Link href="/register" className="font-semibold text-brand-strong underline-offset-2 hover:underline">
               রেজিস্টার করুন
             </Link>

@@ -27,7 +27,7 @@ async function issue(phone: string, name: string, role: Role, byUser: string): P
     if (existing.role !== role) {
       return { error: `${formatPhone(phone)} নম্বরটি আগেই অন্য ধরনের অ্যাকাউন্টে (${existing.role}) ব্যবহার হচ্ছে। সুপার অ্যাডমিনের সাথে যোগাযোগ করুন।` };
     }
-    await db.update(schema.users).set({ passwordHash, active: true }).where(eq(schema.users.id, existing.id));
+    await db.update(schema.users).set({ passwordHash, active: true, pending: false }).where(eq(schema.users.id, existing.id));
     await db.delete(schema.sessions).where(eq(schema.sessions.userId, existing.id));
     await logAction(byUser, "reset_password", "users", existing.id, { phone });
     return { phone, password, created: false, userId: existing.id };
@@ -66,4 +66,40 @@ export async function issueStaffLogin(staffId: string, _prev: LoginIssueState): 
   if (r.userId) await db.update(schema.staff).set({ userId: r.userId }).where(eq(schema.staff.id, sf.id));
   revalidatePath("/admin/staff");
   return { error: r.error, phone: r.phone, password: r.password, created: r.created };
+}
+
+export type ApprovalState = { error?: string; ok?: string };
+
+/** The pending self-registered login linked to this staff record, if any. */
+async function pendingLoginOf(staffId: string) {
+  const [row] = await db
+    .select({ staff: schema.staff, user: schema.users })
+    .from(schema.staff)
+    .innerJoin(schema.users, eq(schema.users.id, schema.staff.userId))
+    .where(eq(schema.staff.id, staffId));
+  return row?.user.pending ? row : null;
+}
+
+/** Approve a teacher's self-registration: they can sign in with the password they chose. */
+export async function approveStaffLogin(staffId: string, _prev: ApprovalState): Promise<ApprovalState> {
+  const me = await requireRole(["school_admin"]);
+  const row = await pendingLoginOf(staffId);
+  if (!row) return { error: "অনুমোদনের অপেক্ষায় কোনো রেজিস্ট্রেশন নেই।" };
+  await db.update(schema.users).set({ pending: false, active: true }).where(eq(schema.users.id, row.user.id));
+  await logAction(me.id, "approve_signup", "users", row.user.id, { phone: row.user.phone, staffId });
+  revalidatePath("/admin/staff");
+  revalidatePath(`/admin/staff/${staffId}`);
+  return { ok: "অনুমোদন দেওয়া হয়েছে। এখন নিজের পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।" };
+}
+
+/** Reject a teacher's self-registration: the pending login is deleted. */
+export async function rejectStaffLogin(staffId: string, _prev: ApprovalState): Promise<ApprovalState> {
+  const me = await requireRole(["school_admin"]);
+  const row = await pendingLoginOf(staffId);
+  if (!row) return { error: "অনুমোদনের অপেক্ষায় কোনো রেজিস্ট্রেশন নেই।" };
+  await db.delete(schema.users).where(eq(schema.users.id, row.user.id));
+  await logAction(me.id, "reject_signup", "users", row.user.id, { phone: row.user.phone, staffId });
+  revalidatePath("/admin/staff");
+  revalidatePath(`/admin/staff/${staffId}`);
+  return { ok: "রেজিস্ট্রেশন বাতিল করা হয়েছে।" };
 }

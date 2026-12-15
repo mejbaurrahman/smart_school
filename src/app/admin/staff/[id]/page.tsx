@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { IssueLogin } from "@/components/admin/IssueLogin";
+import { ApproveSignup } from "@/components/admin/staff/ApproveSignup";
 import { StaffForm } from "@/components/admin/staff/StaffForm";
 import { AdminPageHeader, Callout, Panel } from "@/components/admin/ui";
 import { db, schema } from "@/db";
 import { requireStaffPage } from "@/lib/actions/guard";
-import { issueStaffLogin } from "@/lib/actions/logins";
+import { approveStaffLogin, issueStaffLogin, rejectStaffLogin } from "@/lib/actions/logins";
 import { toBn } from "@/lib/bn";
 import { formatPhone } from "@/lib/phone";
 
@@ -59,12 +60,24 @@ export default async function StaffEditPage({ params, searchParams }: { params: 
       {row && canEdit && (
         <Panel className="flex flex-col gap-3">
           <h2 className="text-xl">অ্যাপে লগইন</h2>
-          <p className="m-0 text-[15px] text-muted">
-            {login
-              ? `লগইন আছে — মোবাইল ${toBn(formatPhone(login.phone))}${login.active ? "" : " (বন্ধ)"}`
-              : "এখনো লগইন নেই। মোবাইল নম্বর সংরক্ষণ করে লগইন তৈরি করুন; শিক্ষক তখন শিক্ষক অ্যাপে ঢুকতে পারবেন।"}
-          </p>
-          <IssueLogin action={issueStaffLogin.bind(null, row.id)} hasLogin={!!login} label="লগইন" />
+          {login?.pending ? (
+            <>
+              <Callout tone="warn">
+                {row.name} নিজে রেজিস্ট্রেশন করেছেন (মোবাইল {toBn(formatPhone(login.phone))})। অনুমোদন দিলে তিনি নিজের পাসওয়ার্ড দিয়ে লগইন
+                করতে পারবেন।
+              </Callout>
+              <ApproveSignup approve={approveStaffLogin.bind(null, row.id)} reject={rejectStaffLogin.bind(null, row.id)} />
+            </>
+          ) : (
+            <>
+              <p className="m-0 text-[15px] text-muted">
+                {login
+                  ? `লগইন আছে — মোবাইল ${toBn(formatPhone(login.phone))}${login.active ? "" : " (বন্ধ)"}`
+                  : "এখনো লগইন নেই। মোবাইল নম্বর সংরক্ষণ করে লগইন তৈরি করুন, অথবা শিক্ষক নিজে /register পাতায় নিজের আইডি ও মোবাইল নম্বর দিয়ে রেজিস্ট্রেশন করতে পারেন।"}
+              </p>
+              <IssueLogin action={issueStaffLogin.bind(null, row.id)} hasLogin={!!login} label="লগইন" />
+            </>
+          )}
         </Panel>
       )}
     </>

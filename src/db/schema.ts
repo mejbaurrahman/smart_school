@@ -63,6 +63,8 @@ export const users = pgTable(
     permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
     passwordHash: text("password_hash").notNull(),
     active: boolean("active").notNull().default(true),
+    /** Self-registered teacher/staff login waiting for the school admin's approval; cannot sign in yet. */
+    pending: boolean("pending").notNull().default(false),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     createdAt: createdAt(),
   },

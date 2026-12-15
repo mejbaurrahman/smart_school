@@ -45,7 +45,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
     .where(and(eq(schema.sessions.id, digest(token)), gt(schema.sessions.expiresAt, new Date())))
     .limit(1);
-  if (!row || !row.user.active) return null;
+  if (!row || !row.user.active || row.user.pending) return null;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { passwordHash, ...user } = row.user;
   return user;

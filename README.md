@@ -48,7 +48,12 @@ and +880 also work). Five wrong passwords lock that number for 10 minutes. Anyon
   resets its password) and shows the new password once. All children with that guardian mobile appear in the app.
 - Guardian self-registration: at `/register` (linked from `/login`) a guardian enters a student ID, the guardian
   mobile on that student's record, their name and a password. Both must match the record, and the number must not
-  already have a login; otherwise ask the office. Teachers and staff cannot self-register.
+  already have a login; otherwise ask the office.
+- Teacher and staff self-registration: the school admin first adds the person at `/admin/staff` with their mobile
+  number (this gives them a staff ID such as T-001). They then register at `/register?as=teacher` with that ID, the
+  same mobile and a password of their choice. The login stays pending (it cannot sign in) until the school admin
+  approves or rejects it on `/admin/staff/<id>`; the staff list shows who is waiting. Run `npm run db:migrate`
+  after pulling this change (adds `users.pending`).
 - Teacher and staff logins: on `/admin/staff/<id>` (school admin only), the same way.
 
 ## Roles
